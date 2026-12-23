@@ -1,22 +1,22 @@
 import { useEffect } from 'react'
 import { Routes, Route, useLocation } from 'react-router-dom'
 import { AnimatePresence } from 'framer-motion'
-import { SplashScreen } from './screens/Splash'
-import { HomeScreen } from './screens/Home'
-import { ChaptersScreen } from './screens/Chapters'
-import { ChapterDetailScreen } from './screens/ChapterDetail'
-import { PracticeArenaScreen } from './screens/Practice'
-import { BossLevelScreen } from './screens/Boss'
-import { ProfileScreen } from './screens/Profile'
-import { SettingsScreen } from './screens/Settings'
+import { Splash } from './screens/Splash'
+import { Home } from './screens/Home'
+import { Chapters } from './screens/Chapters'
+import { ChapterDetail } from './screens/ChapterDetail'
+import { Practice } from './screens/Practice'
+import { Boss } from './screens/Boss'
+import { Profile } from './screens/Profile'
+import { Settings } from './screens/Settings'
 import { SkillTreeMapScreen } from './screens/SkillTreeMapScreen'
-import { BottomNav } from './components/BottomNav'
+import BottomNav from './components/BottomNav'
 import { useAppStore } from './store/appStore'
 import { themes } from './data/themes'
 
 export default function App() {
   const location = useLocation()
-  const hideNav = location.pathname === '/splash'
+  const hideNav = location.pathname === '/splash' || location.pathname === '/'
   const activeTheme = useAppStore(s => s.settings.activeTheme)
   const loadProgress = useAppStore(s => s.loadProgress)
 
@@ -37,14 +37,15 @@ export default function App() {
     <div className="app" style={{ minHeight: '100vh' }}>
       <AnimatePresence mode="wait">
         <Routes location={location} key={location.pathname}>
-          <Route path="/splash" element={<SplashScreen />} />
-          <Route path="/home" element={<HomeScreen />} />
-          <Route path="/chapters" element={<ChaptersScreen />} />
-          <Route path="/chapter/:id" element={<ChapterDetailScreen />} />
-          <Route path="/practice" element={<PracticeArenaScreen />} />
-          <Route path="/boss" element={<BossLevelScreen />} />
-          <Route path="/profile" element={<ProfileScreen />} />
-          <Route path="/settings" element={<SettingsScreen />} />
+          <Route path="/" element={<Splash />} />
+          <Route path="/splash" element={<Splash />} />
+          <Route path="/home" element={<Home />} />
+          <Route path="/chapters" element={<Chapters />} />
+          <Route path="/chapter/:id" element={<ChapterDetail />} />
+          <Route path="/practice" element={<Practice />} />
+          <Route path="/boss" element={<Boss />} />
+          <Route path="/profile" element={<Profile />} />
+          <Route path="/settings" element={<Settings />} />
           <Route path="/skilltree" element={<SkillTreeMapScreen />} />
         </Routes>
       </AnimatePresence>

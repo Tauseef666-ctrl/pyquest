@@ -1,6 +1,15 @@
-import type { Challenge } from './chapters';
+export interface WhiteHatChallenge {
+  id: string;
+  title: string;
+  description: string;
+  difficulty: 'easy' | 'medium' | 'hard';
+  type: string;
+  initialCode: string;
+  testCases: { input?: string; key?: string; expected: string }[];
+  hint: string;
+}
 
-export const whitehatChallenges: Challenge[] = [
+export const whitehatChallenges: WhiteHatChallenge[] = [
   {
     id: 'password_strength',
     title: 'Password Strength Checker',

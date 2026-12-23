@@ -35,7 +35,7 @@ export function Profile() {
       totalXP: progress.totalXP,
       date: new Date().toLocaleDateString(),
     });
-    downloadCertificate(canvas, `python-${type}-certificate`);
+    downloadCertificate(canvas, `pyquest-${type}-certificate`);
   };
 
   return (

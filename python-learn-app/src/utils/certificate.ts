@@ -80,7 +80,7 @@ export function generateCertificate(options: CertOptions): HTMLCanvasElement {
 
   ctx.fillStyle = '#39d6ff';
   ctx.font = '20px monospace';
-  ctx.fillText('Python \u{1F4BB}', w / 2, 130);
+  ctx.fillText('PyQuest', w / 2, 130);
 
   ctx.fillStyle = '#ffffff66';
   ctx.font = '14px monospace';
@@ -110,7 +110,7 @@ export function generateCertificate(options: CertOptions): HTMLCanvasElement {
 
   ctx.fillStyle = '#00ff9c33';
   ctx.font = '10px monospace';
-  ctx.fillText('verified by Python \u{1F4BB} Learn', w / 2, 560);
+  ctx.fillText('verified by PyQuest', w / 2, 560);
 
   return canvas;
 }

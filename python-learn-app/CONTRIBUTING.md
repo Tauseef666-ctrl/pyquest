@@ -1,4 +1,4 @@
-# Contributing to Python 💻
+# Contributing to PyQuest
 
 Thanks for your interest in contributing! Here's how to get started:
 
@@ -7,7 +7,7 @@ Thanks for your interest in contributing! Here's how to get started:
 1. **Fork** the repository
 2. **Clone** your fork:
    ```bash
-   git clone https://github.com/YOUR_USERNAME/python-learn-app.git
+   git clone https://github.com/YOUR_USERNAME/pyquest.git
    ```
 3. **Install** dependencies:
    ```bash

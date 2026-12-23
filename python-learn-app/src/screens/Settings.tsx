@@ -343,7 +343,7 @@ export function Settings() {
       </GlassCard>
 
       <p style={{ textAlign: 'center', fontSize: 11, color: '#ffffff44', marginTop: 24 }}>
-        Python 💻 Learn v1.0.0
+        PyQuest v1.0.0
       </p>
     </motion.div>
   );

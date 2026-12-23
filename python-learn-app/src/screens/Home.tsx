@@ -78,7 +78,7 @@ export function Home() {
           marginBottom: 24,
         }}
       >
-        Python 💻
+        PyQuest
       </h1>
 
       <div style={{ display: 'flex', gap: 12, marginBottom: 16 }}>

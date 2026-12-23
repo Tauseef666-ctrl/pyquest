@@ -1,106 +1,71 @@
 <div align="center">
 
-<img src="logo.png" alt="Python Learn App" width="300"/>
+<img src="logo.png" alt="PyQuest logo" width="220" />
 
-# Python 💻
+# PyQuest
 
-### Interactive Python Learning Platform for Beginners
+**Learn Python by questing — 24 gamified chapters, in-browser execution, and an Android APK.**
 
-[![React](https://img.shields.io/badge/React-19-61DAFB?style=flat-square&logo=react&logoColor=white)](https://reactjs.org/)
+[![Download APK](https://img.shields.io/badge/Download-APK-00ff9c?style=for-the-badge&logo=android&logoColor=white)](https://github.com/Tauseef666-ctrl/pyquest/releases/download/v1.0.0/python-learn-app.apk)
+[![Run in browser](https://img.shields.io/badge/Run_in_browser-Live_demo-39d6ff?style=for-the-badge&logo=googlechrome&logoColor=white)](https://tauseef666-ctrl.github.io/pyquest/)
+[![Report bug](https://img.shields.io/badge/Report_a_bug-GitHub_Issues-ff4444?style=for-the-badge&logo=github&logoColor=white)](https://github.com/Tauseef666-ctrl/pyquest/issues/new)
+
+[![React](https://img.shields.io/badge/React-19-61DAFB?style=flat-square&logo=react&logoColor=white)](https://react.dev/)
 [![TypeScript](https://img.shields.io/badge/TypeScript-5.7-3178C6?style=flat-square&logo=typescript&logoColor=white)](https://www.typescriptlang.org/)
-[![Vite](https://img.shields.io/badge/Vite-6-646CFF?style=flat-square&logo=vite&logoColor=white)](https://vitejs.dev/)
-[![Capacitor](https://img.shields.io/badge/Capacitor-7-119EFF?style=flat-square&logo=capacitor&logoColor=white)](https://capacitorjs.com/)
+[![Vite](https://img.shields.io/badge/Vite-6-646CFF?style=flat-square&logo=vite&logoColor=white)](https://vite.dev/)
 [![Pyodide](https://img.shields.io/badge/Pyodide-0.26-FFBD33?style=flat-square&logo=python&logoColor=white)](https://pyodide.org/)
-[![License](https://img.shields.io/badge/License-MIT-green?style=flat-square)](LICENSE)
-[![Stars](https://img.shields.io/github/stars/Tauseef666-ctrl/python-learn-app?style=flat-square&color=yellow)](https://github.com/Tauseef666-ctrl/python-learn-app/stargazers)
-[![Issues](https://img.shields.io/github/issues/Tauseef666-ctrl/python-learn-app?style=flat-square&color=red)](https://github.com/Tauseef666-ctrl/python-learn-app/issues)
-[![Downloads](https://img.shields.io/github/downloads/Tauseef666-ctrl/python-learn-app/total?style=flat-square&color=brightgreen)](https://github.com/Tauseef666-ctrl/python-learn-app/releases)
-
----
-
-**Learn Python from zero to hero — right from your phone.**
-
-No server. No ads. No account needed. Just you, your device, and Python.
-
-[Download APK](#-download) • [Run in Browser](#-run-in-browser) • [Features](#-features) • [Source Code](python-learn-app/) • [Contributing](#-contributing)
+[![License: MIT](https://img.shields.io/badge/License-MIT-green?style=flat-square)](LICENSE)
+[![Stars](https://img.shields.io/github/stars/Tauseef666-ctrl/pyquest?style=flat-square&color=yellow)](https://github.com/Tauseef666-ctrl/pyquest/stargazers)
+[![Issues](https://img.shields.io/github/issues/Tauseef666-ctrl/pyquest?style=flat-square&color=red)](https://github.com/Tauseef666-ctrl/pyquest/issues)
+[![Downloads](https://img.shields.io/github/downloads/Tauseef666-ctrl/pyquest/total?style=flat-square&color=brightgreen)](https://github.com/Tauseef666-ctrl/pyquest/releases)
 
 </div>
 
 ---
 
-## Download
+## Who it's for
 
-### Android APK
+- **Absolute beginners** who want guided lessons, hands-on challenges, and quick wins instead of passive videos.
+- **Phone-first learners** who want to practise Python on Android or in a browser without installing Python.
+- **Teachers and study groups** looking for a self-contained, no-account practice app.
+- **Contributors** who want a compact React + TypeScript + Pyodide codebase to learn from and improve.
 
-**[⬇ Download Python-learn-app.apk](https://github.com/Tauseef666-ctrl/python-learn-app/releases/download/v1.0.0/python-learn-app.apk)** (5.6 MB)
+---
 
-> Enable "Install from unknown sources" in your Android settings if prompted.
+## 60-second quickstart
 
-### Run in Browser (No Install Needed)
+### Run it in the browser
+
+Open **[tauseef666-ctrl.github.io/pyquest](https://tauseef666-ctrl.github.io/pyquest/)** and start Chapter 0. No account or install needed. The Python runtime (Pyodide) is fetched from jsDelivr the first time you run code.
+
+### Run it locally
+
+Requires Node.js 18+.
 
 ```bash
-# Clone the repo
-git clone https://github.com/Tauseef666-ctrl/python-learn-app.git
-
-# Navigate to the app folder
-cd python-learn-app/python-learn-app
-
-# Install dependencies
-npm install
-
-# Start the dev server
+git clone https://github.com/Tauseef666-ctrl/pyquest.git
+cd pyquest/python-learn-app
+npm ci
 npm run dev
 ```
 
-Open `http://localhost:5173` in your browser — the full app runs in-browser via Pyodide (WebAssembly).
+Open [http://localhost:5173](http://localhost:5173).
+
+### Install on Android
+
+Download the **[APK from release v1.0.0](https://github.com/Tauseef666-ctrl/pyquest/releases/download/v1.0.0/python-learn-app.apk)** (5.6 MB). The release asset is still named `python-learn-app.apk`; enable "Install from unknown sources" if Android asks.
 
 ---
 
-## About
+## What you can do
 
-**Python 💻** is a complete interactive Python learning platform designed for absolute beginners. It runs **100% offline** with real Python code execution powered by Pyodide (WebAssembly) — no server, no internet required after first load.
-
-### Why Python 💻?
-
-| Feature | Details |
-|---------|---------|
-| **23 Chapters** | From `print("Hello")` to OOP and data structures |
-| **Real Code Execution** | Run Python directly in the app via Pyodide |
-| **Gamified Learning** | XP, levels, streaks, badges, and achievements |
-| **Boss Level Arena** | Build your own game in 10 guided levels |
-| **Fully Offline** | Works without internet after first load |
-| **No Ads / No Login** | Your progress, your data, your device |
-| **Dark Hacker UI** | Glassmorphism, matrix rain, terminal effects |
-| **Android + Browser** | APK for mobile, or run in any browser |
-
----
-
-## Features
-
-### Learning System
-- **Structured Lessons** — theory, examples, challenges, quizzes per chapter
-- **Interactive Code Editor** — syntax-highlighted editor with real-time execution
-- **Auto-Grading** — your code is tested against expected outputs automatically
-- **Adaptive Difficulty** — adjusts based on your performance
-
-### Gamification
-- **XP & Leveling** — earn XP for every completed challenge
-- **Daily Streaks** — track your consistency
-- **Badges & Trophies** — unlock achievements as you progress
-- **Boss Level** — 10-level capstone where you build a complete game
-
-### Unique Features
-- **Skill Tree Map** — visual network graph of your learning path
-- **The Oracle** — offline rubber-duck mentor
-- **White-Hat Track** — cybersecurity-themed Python challenges
-- **Code Golf Mode** — compare your solution to the shortest known
-- **Unlockable Terminal Skins** — earn new color themes with XP
-- **Konami Code Easter Egg** — hidden bonus chapter
-- **Completion Certificates** — downloadable PDF certificates
-- **Export Your Game** — save your Boss Level project as a `.py` file
-
-### Practice Modes
-- Practice Arena • Daily Challenge • Code Riddles • Debug the Hacker • Predict the Output • Speed Type
+- **Work through a full beginner-to-intermediate path** — 24 chapters covering `print()`, variables, operators, strings, control flow, loops, lists, tuples, sets, dictionaries, functions, recursion, error handling, files, modules, OOP, iterators/generators, decorators/closures, comprehensions, regex, JSON/APIs, algorithms, data structures, and a text-adventure capstone.
+- **Learn a chapter in several passes** — each chapter has theory pages, worked examples with expected output, coding challenges with hints, a quiz, and a fun task.
+- **Run real Python without installing Python** — CodeMirror editor with Pyodide (WebAssembly) execution for chapter challenges, practice challenges, and the Boss Level project. The app itself needs no backend; the Pyodide runtime loads from a CDN on first use.
+- **Practise between lessons** — Practice Arena with Random, Timed, Daily, and White-Hat tabs; adaptive random difficulty based on your recent results; and a 10-step Boss Level Arena for building a small game from templates.
+- **See your progress** — XP and levels, a daily streak, a badge wall, chapter mastery, 5 terminal themes unlocked with XP, a skill-tree view, and downloadable completion certificates.
+- **Export your work** — download your Boss Level project as `boss_project.py`, or save a completion certificate as a PNG.
+- **Keep your data on your device** — progress and settings live in `localStorage`; there is no login, ads, or analytics.
 
 ---
 
@@ -108,81 +73,95 @@ Open `http://localhost:5173` in your browser — the full app runs in-browser vi
 
 <div align="center">
 
-| Splash | Home | Code Editor |
-|:---:|:---:|:---:|
-| Terminal boot animation | Dashboard with XP & chapters | Run Python in-app |
+| Splash | Home | Chapters | Chapter |
+|:---:|:---:|:---:|:---:|
+| <img src="screenshots/splash.png" alt="PyQuest splash screen" width="200" /> | <img src="screenshots/home.png" alt="PyQuest home dashboard" width="200" /> | <img src="screenshots/chapters.png" alt="PyQuest chapter list" width="200" /> | <img src="screenshots/chapter.png" alt="PyQuest chapter theory page" width="200" /> |
 
 </div>
 
 ---
 
-## Tech Stack
+## Tech stack
 
 | Technology | Purpose |
 |------------|---------|
-| **React 19** | UI framework |
-| **TypeScript 5.7** | Type-safe code |
-| **Vite 6** | Fast build tool |
-| **Capacitor 7** | Android APK packaging |
-| **Pyodide 0.26** | Python in browser (WebAssembly) |
-| **Zustand 5** | State management |
-| **Framer Motion 12** | Smooth animations |
-| **CodeMirror 6** | Code editor |
-| **IndexedDB** | Local data storage |
+| React 19 + TypeScript 5.7 | UI and type-safe app code |
+| Vite 6 | Build tool and dev server |
+| Pyodide 0.26 | Python in the browser via WebAssembly |
+| CodeMirror 6 | Python code editor |
+| Zustand 5 | Local app state |
+| Framer Motion 12 | Screen and UI animations |
+| Capacitor 7 | Android packaging dependencies |
+| localStorage | On-device progress and settings |
 
 ---
 
-## Source Code
+## Roadmap
 
-The full source code is in the [`python-learn-app/`](python-learn-app/) folder.
+See [docs/GOOD_FIRST_ISSUES.md](docs/GOOD_FIRST_ISSUES.md) for five concrete starter tasks with file pointers and acceptance criteria.
 
-```
-python-learn-app/
+- Add automated checks (typecheck/build and data validation) to CI alongside the Pages deploy.
+- Replace the profile's placeholder XP chart with real per-day history.
+- Finish wiring challenge feedback: show run output and record completed challenges.
+- Make Sound & Haptics settings functional (or remove them until they are).
+- Add more accessibility polish, keyboard shortcuts, and translations.
+- Publish signed Android builds from CI.
+
+---
+
+## Source layout
+
+```text
+python-learn-app/          # React + TypeScript + Vite app (source stays here)
 ├── src/
-│   ├── components/     # 12 reusable UI components
-│   ├── screens/        # 9 app screens
-│   ├── data/           # Chapter content & themes
-│   ├── store/          # Zustand state management
-│   └── utils/          # Pyodide, DB, certificates
-├── package.json
-└── README.md           # Detailed source code docs
+│   ├── components/        # Editor, quiz, challenge, nav, effects, Oracle
+│   ├── screens/           # Splash, Home, Chapters, ChapterDetail, Practice, Boss, Profile, Settings, SkillTree
+│   ├── data/              # 24 chapters, themes, White-Hat challenges
+│   ├── store/             # Zustand store + persistence
+│   └── utils/             # Pyodide loader, localStorage, certificates
+├── public/
+├── CONTRIBUTING.md
+└── README.md              # Source-level docs
+docs/
+├── GOOD_FIRST_ISSUES.md
+└── social-preview.png     # 1280x640 social preview banner
+screenshots/               # Real captures from the built app
+releases/
+└── python-learn-app.apk   # v1.0.0 Android build
+LICENSE
+logo.png
+README.md
 ```
 
-See the [source code README](python-learn-app/README.md) for detailed architecture docs.
+See the [source code README](python-learn-app/README.md) for chapters, screens, and architecture notes.
 
 ---
 
 ## Contributing
 
-Contributions welcome! See [CONTRIBUTING.md](python-learn-app/CONTRIBUTING.md) for the full guide.
+Contributions are welcome. Read [CONTRIBUTING.md](python-learn-app/CONTRIBUTING.md) and browse [good first issues](docs/GOOD_FIRST_ISSUES.md).
 
-**Quick start:**
 ```bash
-# Fork the repo on GitHub, then:
-git clone https://github.com/YOUR_USERNAME/python-learn-app.git
-cd python-learn-app/python-learn-app
-npm install
+# Fork the repo on GitHub, then clone your fork
+git clone https://github.com/YOUR_USERNAME/pyquest.git
+cd pyquest/python-learn-app
+npm ci
 npm run dev
 
-# Make changes, then:
-git add .
-git commit -m "Your feature"
-git push origin main
-# Open a Pull Request on GitHub
+# Make a branch, commit, and open a pull request
+git checkout -b fix/your-change
 ```
 
 ---
 
 ## License
 
-This project is licensed under the **MIT License** — see [LICENSE](python-learn-app/LICENSE) for details.
+MIT — see [LICENSE](LICENSE).
 
 ---
 
-<div align="center">
+## If this helped, star the repo
 
-**Built with Python 💻 — because everyone deserves to learn to code.**
+If PyQuest helped you learn something or gave you a useful starting point, please give it a ⭐ — it helps other beginners find it.
 
-If this helped you, consider giving it a ⭐
-
-</div>
+[Star Tauseef666-ctrl/pyquest](https://github.com/Tauseef666-ctrl/pyquest/stargazers)

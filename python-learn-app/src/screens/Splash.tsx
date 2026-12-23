@@ -71,7 +71,7 @@ export function Splash() {
           letterSpacing: 2,
         }}
       >
-        Python 💻
+        PyQuest
       </h1>
 
       <div

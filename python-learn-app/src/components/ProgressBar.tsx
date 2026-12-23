@@ -1,3 +1,4 @@
+import type { CSSProperties } from 'react';
 import { motion } from 'framer-motion';
 
 interface ProgressBarProps {
@@ -7,6 +8,7 @@ interface ProgressBarProps {
   color?: string;
   thin?: boolean;
   thick?: boolean;
+  style?: CSSProperties;
 }
 
 export default function ProgressBar({
@@ -16,12 +18,13 @@ export default function ProgressBar({
   color,
   thin,
   thick,
+  style,
 }: ProgressBarProps) {
   const pct = Math.min(Math.max((value / max) * 100, 0), 100);
   const height = thick ? '16px' : thin ? '4px' : '10px';
 
   return (
-    <div className="w-full">
+    <div className="w-full" style={style}>
       {label && (
         <div className="flex justify-between text-xs text-white/60 mb-1 font-mono">
           <span>{label}</span>

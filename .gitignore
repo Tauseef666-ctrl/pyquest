@@ -49,3 +49,6 @@ logs/
 *.apk
 !releases/*.apk
 python-app-sounds.zip
+
+# TypeScript incremental build info
+*.tsbuildinfo

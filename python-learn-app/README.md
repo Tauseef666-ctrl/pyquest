@@ -1,25 +1,27 @@
 <div align="center">
 
-# Python 💻
+<img src="../logo.png" alt="PyQuest logo" width="180" />
+
+# PyQuest
 
 ### An Interactive Python Learning Platform for Beginners
 
-[![React](https://img.shields.io/badge/React-19-61DAFB?style=flat-square&logo=react&logoColor=white)](https://reactjs.org/)
+[![React](https://img.shields.io/badge/React-19-61DAFB?style=flat-square&logo=react&logoColor=white)](https://react.dev/)
 [![TypeScript](https://img.shields.io/badge/TypeScript-5.7-3178C6?style=flat-square&logo=typescript&logoColor=white)](https://www.typescriptlang.org/)
-[![Vite](https://img.shields.io/badge/Vite-6-646CFF?style=flat-square&logo=vite&logoColor=white)](https://vitejs.dev/)
+[![Vite](https://img.shields.io/badge/Vite-6-646CFF?style=flat-square&logo=vite&logoColor=white)](https://vite.dev/)
 [![Capacitor](https://img.shields.io/badge/Capacitor-7-119EFF?style=flat-square&logo=capacitor&logoColor=white)](https://capacitorjs.com/)
 [![Pyodide](https://img.shields.io/badge/Pyodide-0.26-FFBD33?style=flat-square&logo=python&logoColor=white)](https://pyodide.org/)
 [![License](https://img.shields.io/badge/License-MIT-green?style=flat-square)](LICENSE)
-[![Stars](https://img.shields.io/github/stars/Tauseef666-ctrl/python-learn-app?style=flat-square&color=yellow)](https://github.com/Tauseef666-ctrl/python-learn-app/stargazers)
-[![Issues](https://img.shields.io/github/issues/Tauseef666-ctrl/python-learn-app?style=flat-square&color=red)](https://github.com/Tauseef666-ctrl/python-learn-app/issues)
+[![Stars](https://img.shields.io/github/stars/Tauseef666-ctrl/pyquest?style=flat-square&color=yellow)](https://github.com/Tauseef666-ctrl/pyquest/stargazers)
+[![Issues](https://img.shields.io/github/issues/Tauseef666-ctrl/pyquest?style=flat-square&color=red)](https://github.com/Tauseef666-ctrl/pyquest/issues)
 
 ---
 
-**Learn Python from zero to hero — right from your phone.**
+**Learn Python by questing — right from your phone or browser.**
 
 No server. No ads. No account needed. Just you, your device, and Python.
 
-[Getting Started](#-getting-started) • [Features](#-features) • [Chapters](#-chapters) • [Tech Stack](#-tech-stack) • [Screenshots](#-screenshots) • [Contributing](#-contributing)
+[Getting Started](#-getting-started) • [Features](#-features) • [Chapters](#-chapters) • [Tech Stack](#-tech-stack) • [Contributing](#-contributing)
 
 </div>
 
@@ -27,47 +29,44 @@ No server. No ads. No account needed. Just you, your device, and Python.
 
 ## About
 
-**Python 💻** is an interactive learning platform designed for absolute beginners. It includes structured lessons covering fundamentals, hands-on coding exercises, quizzes to test your knowledge, progress tracking, and a clean modern interface. Whether you're new to programming or looking to refresh your skills, this app makes Python easy to learn at your own pace.
+**PyQuest** is an interactive learning app for Python beginners. It combines structured lessons, hands-on coding exercises, quizzes, and a dark terminal interface. Progress and settings are stored on-device, with no login required.
 
-- Runs **100% offline** — real Python code executes on-device via Pyodide (WebAssembly)
-- Works on **Android** (APK) and **any browser** (PWA/Web)
-- **No login required** — all progress saved locally
-- Dark hacker glassmorphism UI with smooth animations
+- **No backend** — the web app is static files; Python runs in the browser via Pyodide (WebAssembly)
+- Works on **Android** (APK in [Releases](https://github.com/Tauseef666-ctrl/pyquest/releases)) and **any modern browser**
+- **Local progress** — saved in `localStorage` on your device
+
+> The Python runtime (Pyodide) is loaded from jsDelivr the first time you run code, so that first run needs internet access.
 
 ---
 
 ## Features
 
 ### Core Learning
-- **23 structured chapters** covering Python from basics to OOP
-- **Real code execution** — run Python code directly in the app
-- **Interactive challenges** with auto-grading via Pyodide
-- **Quizzes** (MCQ, fill-in-the-blank, predict-the-output, drag-and-drop)
-- **Fun Tasks** — mini-projects per chapter (Mad-Libs, Caesar cipher, etc.)
+- **24 structured chapters** covering Python from `print()` to OOP, APIs, data structures, and a capstone project
+- **Real code execution** — run Python snippets in the browser via Pyodide
+- **Interactive challenges** with starter code, hints, and a code editor
+- **Quizzes** — multiple choice, fill-in-the-blank, predict-the-output, and spot-the-bug questions
+- **Fun Tasks** — mini-projects per chapter (Mad-Libs, Caesar cipher, and more)
 
 ### Gamification
-- **XP & Leveling System** — earn XP for completing challenges
-- **Streak Tracking** — maintain your daily coding streak
-- **Badges & Achievements** — unlock rewards as you progress
-- **Boss Level Arena** — 10-level guided game-building capstone project
+- **XP & Leveling System** — earn XP from theory, quizzes, challenges, fun tasks, and Boss levels
+- **Daily Streak** — tracked when you visit Home each day
+- **Badge Wall** — 12 badge definitions shown in Profile
+- **Boss Level Arena** — 10-step guided game-building project with starter templates and `.py` export
 
-### Unique Features
-- **Skill Tree Map** — visual network graph of your learning path
-- **The Oracle** — offline rubber-duck mentor for code explanations
+### Other Features
+- **Skill Tree Map** — visual node graph of the chapter path
+- **Oracle Mentor** — offline rubber-duck debugging prompts
 - **White-Hat Practice Track** — cybersecurity-themed Python challenges
-- **Code Golf Mode** — compare your solution length to the shortest known solution
-- **Unlockable Terminal Skins** — earn new themes with XP milestones
-- **Hidden Easter Egg Chapter** — unlock with the Konami code
-- **Exportable Certificates** — downloadable completion certificates
-- **Adaptive Difficulty** — adjusts challenge difficulty based on your performance
+- **Unlockable Terminal Skins** — 5 themes unlocked at XP milestones
+- **Completion Certificates** — downloadable PNG certificates
+- **Adaptive practice difficulty** — Random practice picks difficulty from your last results
 
-### Practice Modes
-- **Practice Arena** — random challenges from unlocked chapters
-- **Daily Challenge** — new challenge every day
-- **Code Riddles** — bite-size logic puzzles
-- **Debug the Hacker** — fix broken code snippets
-- **Predict the Output** — rapid-fire code prediction
-- **Speed Type** — typing simulator for syntax muscle memory
+### Practice Arena
+- **Random** — challenges from all chapters, with adaptive difficulty
+- **Timed** — 5-minute countdown
+- **Daily** — one deterministic challenge per day
+- **White-Hat** — security-themed challenges
 
 ---
 
@@ -102,6 +101,18 @@ No server. No ads. No account needed. Just you, your device, and Python.
 
 ---
 
+## Screenshots
+
+<div align="center">
+
+| Splash | Home | Chapters | Chapter |
+|:---:|:---:|:---:|:---:|
+| <img src="../screenshots/splash.png" alt="PyQuest splash screen" width="200" /> | <img src="../screenshots/home.png" alt="PyQuest home dashboard" width="200" /> | <img src="../screenshots/chapters.png" alt="PyQuest chapter list" width="200" /> | <img src="../screenshots/chapter.png" alt="PyQuest chapter theory page" width="200" /> |
+
+</div>
+
+---
+
 ## Tech Stack
 
 | Technology | Purpose |
@@ -109,12 +120,12 @@ No server. No ads. No account needed. Just you, your device, and Python.
 | React 19 | UI framework |
 | TypeScript 5.7 | Type-safe development |
 | Vite 6 | Build tool & dev server |
-| Capacitor 7 | Android APK packaging |
+| Capacitor 7 | Android packaging dependencies |
 | Pyodide 0.26 | In-browser Python execution |
 | Zustand 5 | State management |
 | Framer Motion 12 | Animations & transitions |
 | CodeMirror 6 | Code editor with syntax highlighting |
-| IndexedDB / idb | Local data persistence |
+| localStorage | Local data persistence |
 
 ---
 
@@ -122,62 +133,44 @@ No server. No ads. No account needed. Just you, your device, and Python.
 
 ### Prerequisites
 - [Node.js](https://nodejs.org/) 18+
-- [npm](https://www.npmjs.com/) or [bun](https://bun.sh/)
+- [npm](https://www.npmjs.com/)
 
 ### Web (Browser)
 
 ```bash
 # Clone the repository
-git clone https://github.com/Tauseef666-ctrl/python-learn-app.git
+git clone https://github.com/Tauseef666-ctrl/pyquest.git
 
-# Navigate to the project
-cd python-learn-app/python-learn-app
+# Navigate to the app folder
+cd pyquest/python-learn-app
 
 # Install dependencies
-npm install
+npm ci
 
 # Start development server
 npm run dev
 ```
 
-Open `http://localhost:5173` in your browser.
+Open [http://localhost:5173](http://localhost:5173).
 
-### Android (APK)
+Production build:
 
 ```bash
-# Build the web app
 npm run build
-
-# Sync with Capacitor
-npx cap sync android
-
-# Open in Android Studio
-npx cap open android
+npm run preview
 ```
 
-Then build and sign the APK from Android Studio.
+The GitHub Pages demo is built with `PYQUEST_BASE=/pyquest/` and deployed by `.github/workflows/pages.yml`.
 
----
+### Android
 
-## Screenshots
-
-<div align="center">
-
-| Splash Screen | Home Dashboard | Code Editor |
-|:---:|:---:|:---:|
-| Terminal boot-up animation | XP, streaks, chapter progress | Run Python code in-app |
-
-| Skill Tree | Boss Level | Profile |
-|:---:|:---:|:---:|
-| Visual learning path | Build your own game | Badges & certificates |
-
-</div>
+The v1.0.0 APK is attached to the [GitHub release](https://github.com/Tauseef666-ctrl/pyquest/releases/tag/v1.0.0). The native Android project is not stored in this repo; Capacitor dependencies and scripts (`npm run cap:sync`, `npm run cap:open`) are included for rebuilding once an `android/` platform is added locally.
 
 ---
 
 ## Project Structure
 
-```
+```text
 python-learn-app/
 ├── public/
 │   └── logo.png
@@ -205,7 +198,7 @@ python-learn-app/
 │   │   ├── Profile.tsx
 │   │   ├── Settings.tsx
 │   │   └── SkillTreeMapScreen.tsx
-│   ├── data/               # Chapter content & themes
+│   ├── data/               # Chapter content, themes, White-Hat data
 │   │   ├── chapters.ts
 │   │   ├── themes.ts
 │   │   └── whitehatChallenges.ts
@@ -228,7 +221,7 @@ python-learn-app/
 
 ## Contributing
 
-Contributions are welcome! Here's how:
+Contributions are welcome! See [CONTRIBUTING.md](CONTRIBUTING.md) and [good first issues](../docs/GOOD_FIRST_ISSUES.md).
 
 1. **Fork** the repository
 2. **Create** a feature branch (`git checkout -b feature/amazing-feature`)
@@ -263,7 +256,7 @@ This project is licensed under the **MIT License** — see the [LICENSE](LICENSE
 
 <div align="center">
 
-**Built with Python 💻 — because everyone deserves to learn to code.**
+**PyQuest — because everyone deserves to learn to code.**
 
 If this helped you learn Python, consider giving it a ⭐
 
