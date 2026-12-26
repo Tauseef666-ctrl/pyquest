@@ -1,4 +1,4 @@
-import { useState, useEffect } from 'react';
+import { useState, useEffect } from "react";
 
 interface TerminalTextProps {
   text: string;
@@ -11,11 +11,19 @@ export default function TerminalText({
   speed = 30,
   onComplete,
 }: TerminalTextProps) {
-  const [displayed, setDisplayed] = useState('');
-  const [showCursor, setShowCursor] = useState(true);
+  const reduceMotion =
+    typeof window !== "undefined" &&
+    typeof window.matchMedia === "function" &&
+    window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+  const [displayed, setDisplayed] = useState(reduceMotion ? text : "");
 
   useEffect(() => {
-    setDisplayed('');
+    if (reduceMotion) {
+      setDisplayed(text);
+      onComplete?.();
+      return;
+    }
+    setDisplayed("");
     let i = 0;
     const timer = setInterval(() => {
       i++;
@@ -26,27 +34,13 @@ export default function TerminalText({
       }
     }, speed);
     return () => clearInterval(timer);
-  }, [text, speed]);
-
-  useEffect(() => {
-    const blink = setInterval(() => {
-      setShowCursor((c) => !c);
-    }, 530);
-    return () => clearInterval(blink);
-  }, []);
-
-  const done = displayed.length >= text.length;
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [text, speed, reduceMotion]);
 
   return (
-    <span className="font-mono">
+    <span>
       {displayed}
-      <span
-        className="inline-block w-[2px] h-[1em] ml-0.5 align-middle"
-        style={{
-          backgroundColor: showCursor || !done ? '#00ff9c' : 'transparent',
-          boxShadow: '0 0 6px #00ff9c',
-        }}
-      />
+      <span className="terminal-cursor" aria-hidden="true" />
     </span>
   );
 }

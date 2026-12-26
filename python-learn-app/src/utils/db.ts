@@ -1,7 +1,14 @@
-import type { ChapterProgress } from '../data/chapters';
+import type { ChapterProgress } from "../data/chapters";
 
-const PROGRESS_KEY = 'python_learn_progress';
-const SETTINGS_KEY = 'python_learn_settings';
+const PROGRESS_KEY = "python_learn_progress";
+const SETTINGS_KEY = "python_learn_settings";
+
+export interface SavedBossLevel {
+  unlocked: boolean;
+  currentBossLevel: number;
+  bossProjectCode: string;
+  defeated: boolean;
+}
 
 export interface SavedProgress {
   currentChapter: string;
@@ -14,6 +21,8 @@ export interface SavedProgress {
   easterEggUnlocked: boolean;
   lastResults: number[];
   codeGolfRecords: Record<string, number>;
+  xpHistory: Record<string, number>;
+  bossLevel: SavedBossLevel;
 }
 
 export interface SavedSettings {
@@ -25,9 +34,18 @@ export interface SavedSettings {
   codeGolfEnabled: boolean;
 }
 
+export function getDefaultBossLevel(): SavedBossLevel {
+  return {
+    unlocked: false,
+    currentBossLevel: 1,
+    bossProjectCode: "",
+    defeated: false,
+  };
+}
+
 export function getDefaultProgress(): SavedProgress {
   return {
-    currentChapter: 'ch1',
+    currentChapter: "welcome-to-terminal",
     completedChapters: [],
     chapterProgress: {},
     totalXP: 0,
@@ -37,6 +55,8 @@ export function getDefaultProgress(): SavedProgress {
     easterEggUnlocked: false,
     lastResults: [],
     codeGolfRecords: {},
+    xpHistory: {},
+    bossLevel: getDefaultBossLevel(),
   };
 }
 
@@ -46,7 +66,7 @@ export function getDefaultSettings(): SavedSettings {
     fontSize: 16,
     soundEnabled: true,
     hapticsEnabled: true,
-    activeTheme: 'default',
+    activeTheme: "default",
     codeGolfEnabled: false,
   };
 }

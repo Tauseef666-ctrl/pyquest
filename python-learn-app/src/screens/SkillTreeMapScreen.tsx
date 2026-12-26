@@ -1,157 +1,145 @@
-import { useState } from 'react';
-import { motion } from 'framer-motion';
-import { useNavigate } from 'react-router-dom';
-import { useAppStore } from '../store/appStore';
-import { CHAPTERS } from '../data/chapters';
-import MatrixBg from '../components/MatrixBg';
-import GlassCard from '../components/GlassCard';
-import SkillTreeMap from '../components/SkillTreeMap';
-
-const pageVariants = {
-  initial: { opacity: 0, y: 24 },
-  animate: { opacity: 1, y: 0 },
-  exit: { opacity: 0, y: -24 },
-};
+import { useState } from "react";
+import { useNavigate } from "react-router-dom";
+import { useAppStore } from "../store/appStore";
+import { CHAPTERS, isChapterUnlocked } from "../data/chapters";
+import PageHeader from "../components/PageHeader";
+import Icon from "../components/Icon";
+import ProgressBar from "../components/ProgressBar";
+import SkillTreeMap from "../components/SkillTreeMap";
+import type { SkillNodeData } from "../components/SkillTreeMap";
 
 export function SkillTreeMapScreen() {
   const navigate = useNavigate();
-  const { progress } = useAppStore();
+  const { progress, settings } = useAppStore();
   const [listView, setListView] = useState(false);
 
-  const progressMap: Record<string, 'locked' | 'current' | 'completed'> = {};
-  CHAPTERS.forEach((ch) => {
-    if (progress.completedChapters.includes(ch.id)) {
-      progressMap[ch.id] = 'completed';
-    } else if (ch.id === progress.currentChapter) {
-      progressMap[ch.id] = 'current';
-    } else {
-      progressMap[ch.id] = 'locked';
-    }
+  const nodes: SkillNodeData[] = CHAPTERS.map((ch) => {
+    const completed = progress.completedChapters.includes(ch.id);
+    const unlocked =
+      completed ||
+      isChapterUnlocked(
+        ch.index,
+        progress.completedChapters,
+        settings.freeRoam,
+      );
+    return {
+      id: ch.id,
+      title: ch.title,
+      state: completed ? "completed" : unlocked ? "current" : "locked",
+      unlocked,
+    };
   });
 
-  const chaptersForTree = CHAPTERS.map((ch) => ({ id: ch.id, title: ch.title }));
+  const doneCount = progress.completedChapters.length;
+  const pct = Math.round((doneCount / CHAPTERS.length) * 100);
 
   return (
-    <motion.div
-      variants={pageVariants}
-      initial="initial"
-      animate="animate"
-      exit="exit"
-      transition={{ duration: 0.3 }}
-      style={{
-        minHeight: '100vh',
-        backgroundColor: '#0a0e14',
-        padding: '24px 16px 100px',
-        position: 'relative',
-        fontFamily: "'Fira Code', monospace",
-      }}
-    >
-      <MatrixBg opacity={0.03} />
+    <div className="page">
+      <PageHeader
+        eyebrow="Progress map"
+        title="Skill Tree"
+        subtitle={`${doneCount} of ${CHAPTERS.length} chapters complete. Green is done, cyan is open, grey is locked.`}
+        actions={
+          <div className="segmented" role="group" aria-label="Skill tree view">
+            <button
+              type="button"
+              aria-pressed={!listView}
+              onClick={() => setListView(false)}
+            >
+              Graph
+            </button>
+            <button
+              type="button"
+              aria-pressed={listView}
+              onClick={() => setListView(true)}
+            >
+              List
+            </button>
+          </div>
+        }
+      />
 
-      <div
-        style={{
-          display: 'flex',
-          alignItems: 'center',
-          justifyContent: 'space-between',
-          marginBottom: 16,
-        }}
-      >
-        <h1
-          style={{
-            fontSize: 24,
-            fontWeight: 700,
-            color: '#00ff9c',
-            textShadow: '0 0 20px #00ff9c66',
-          }}
-        >
-          🌳 Skill Tree
-        </h1>
-        <button
-          onClick={() => setListView(!listView)}
-          style={{
-            padding: '8px 14px',
-            borderRadius: 10,
-            border: '1px solid #39d6ff44',
-            backgroundColor: '#39d6ff18',
-            color: '#39d6ff',
-            fontFamily: "'Fira Code', monospace",
-            fontSize: 11,
-            cursor: 'pointer',
-          }}
-        >
-          {listView ? 'Graph View' : 'List View'}
-        </button>
+      <div className="panel-stack">
+        <section className="card">
+          <div className="section-head">
+            <h2 className="section-title">Course progress</h2>
+            <span className="section-note">
+              {doneCount}/{CHAPTERS.length} · {pct}%
+            </span>
+          </div>
+          <ProgressBar value={doneCount} max={CHAPTERS.length} thick />
+        </section>
+
+        {listView ? (
+          <div className="chapter-list">
+            {CHAPTERS.map((ch, i) => {
+              const node = nodes[i];
+              const locked = !node.unlocked;
+              return (
+                <button
+                  key={ch.id}
+                  type="button"
+                  className={`card card-interactive chapter-card${
+                    node.state === "completed"
+                      ? " is-complete"
+                      : node.state === "current"
+                        ? " is-current"
+                        : ""
+                  }${locked ? " card-locked" : ""}`}
+                  disabled={locked}
+                  onClick={() => navigate(`/chapter/${ch.id}`)}
+                >
+                  <span className="chapter-index">
+                    {node.state === "completed" ? (
+                      <Icon name="check" size={18} />
+                    ) : locked ? (
+                      <Icon name="lock" size={15} className="lock-icon" />
+                    ) : (
+                      ch.index + 1
+                    )}
+                  </span>
+                  <span className="chapter-body">
+                    <span className="chapter-title-row">
+                      <span className="chapter-title">{ch.title}</span>
+                      {ch.isBossCheckpoint && (
+                        <span className="tag tag-boss">Boss</span>
+                      )}
+                    </span>
+                    <span className="chapter-meta">
+                      {node.state === "completed"
+                        ? "Completed"
+                        : locked
+                          ? "Locked — finish the previous chapter"
+                          : "Open — tap to start"}
+                    </span>
+                  </span>
+                  <span className="chapter-side">
+                    <span className="xp-chip">+{ch.xpReward} XP</span>
+                  </span>
+                </button>
+              );
+            })}
+          </div>
+        ) : (
+          <section className="card">
+            <SkillTreeMap chapters={nodes} />
+            <div className="skill-state-legend">
+              <span>
+                <span className="skill-dot is-completed" />
+                Completed
+              </span>
+              <span>
+                <span className="skill-dot is-current" />
+                Open
+              </span>
+              <span>
+                <span className="skill-dot is-locked" />
+                Locked
+              </span>
+            </div>
+          </section>
+        )}
       </div>
-
-      {listView ? (
-        <div style={{ display: 'flex', flexDirection: 'column', gap: 8 }}>
-          {chaptersForTree.map((ch) => {
-            const state = progressMap[ch.id];
-            const dotColor =
-              state === 'completed'
-                ? '#00ff9c'
-                : state === 'current'
-                  ? '#39d6ff'
-                  : '#ffffff22';
-            return (
-              <GlassCard
-                key={ch.id}
-                onClick={() => navigate(`/chapter/${ch.id}`)}
-                hoverable
-                glowColor={dotColor}
-                style={{ cursor: 'pointer' }}
-              >
-                <div style={{ display: 'flex', alignItems: 'center', gap: 12 }}>
-                  <div
-                    style={{
-                      width: 10,
-                      height: 10,
-                      borderRadius: 5,
-                      backgroundColor: dotColor,
-                      boxShadow: `0 0 6px ${dotColor}`,
-                      flexShrink: 0,
-                    }}
-                  />
-                  <span
-                    style={{
-                      fontSize: 14,
-                      color: state === 'locked' ? '#ffffff44' : '#ffffffcc',
-                    }}
-                  >
-                    {ch.title}
-                  </span>
-                  <span style={{ marginLeft: 'auto', fontSize: 11, color: '#ffffff44' }}>
-                    {state === 'completed'
-                      ? '✓ Complete'
-                      : state === 'current'
-                        ? '▶ In Progress'
-                        : '🔒 Locked'}
-                  </span>
-                </div>
-              </GlassCard>
-            );
-          })}
-        </div>
-      ) : (
-        <GlassCard glowColor="#00ff9c" style={{ padding: 8 }}>
-          <SkillTreeMap chapters={chaptersForTree} progress={progressMap} />
-        </GlassCard>
-      )}
-
-      <GlassCard
-        glowColor="#39d6ff"
-        style={{ marginTop: 16, textAlign: 'center' }}
-      >
-        <p style={{ fontSize: 12, color: '#ffffff88', marginBottom: 8 }}>
-          Chapter Progress
-        </p>
-        <p style={{ fontSize: 22, fontWeight: 700, color: '#39d6ff' }}>
-          {progress.completedChapters.length} / {CHAPTERS.length}
-        </p>
-        <p style={{ fontSize: 11, color: '#ffffff66', marginTop: 4 }}>
-          {Math.round((progress.completedChapters.length / CHAPTERS.length) * 100)}% Complete
-        </p>
-      </GlassCard>
-    </motion.div>
+    </div>
   );
 }

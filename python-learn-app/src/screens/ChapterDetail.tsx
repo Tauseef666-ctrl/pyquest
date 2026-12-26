@@ -1,24 +1,21 @@
-import { useState } from 'react';
-import { motion } from 'framer-motion';
-import { useParams, useNavigate } from 'react-router-dom';
-import { useAppStore } from '../store/appStore';
-import { CHAPTERS } from '../data/chapters';
-import MatrixBg from '../components/MatrixBg';
-import GlassCard from '../components/GlassCard';
-import TerminalText from '../components/TerminalText';
-import ChallengeCard from '../components/ChallengeCard';
-import QuizQuestion from '../components/QuizQuestion';
-import FunTaskCard from '../components/FunTaskCard';
-import ProgressBar from '../components/ProgressBar';
-import { runPythonCode } from '../utils/pyodide';
+import { useEffect, useMemo, useState } from "react";
+import { useNavigate, useParams } from "react-router-dom";
+import { useAppStore } from "../store/appStore";
+import {
+  CHAPTERS,
+  getChapterById,
+  getChapterProgressPercent,
+  isChapterComplete,
+} from "../data/chapters";
+import PageHeader from "../components/PageHeader";
+import ChallengeCard from "../components/ChallengeCard";
+import QuizQuestion from "../components/QuizQuestion";
+import FunTaskCard from "../components/FunTaskCard";
+import ProgressBar from "../components/ProgressBar";
+import Icon from "../components/Icon";
+import { runPythonCode } from "../utils/pyodide";
 
-const pageVariants = {
-  initial: { opacity: 0, y: 24 },
-  animate: { opacity: 1, y: 0 },
-  exit: { opacity: 0, y: -24 },
-};
-
-type Tab = 'theory' | 'examples' | 'challenges' | 'quiz' | 'funtask';
+type Tab = "theory" | "examples" | "challenges" | "quiz" | "funtask";
 
 export function ChapterDetail() {
   const { id } = useParams<{ id: string }>();
@@ -29,185 +26,121 @@ export function ChapterDetail() {
     completeChallenge,
     setQuizScore,
     completeFunTask,
-    addXP,
+    markChapterComplete,
   } = useAppStore();
 
-  const chapter = CHAPTERS.find((c) => c.id === id);
-  const [tab, setTab] = useState<Tab>('theory');
+  const chapter = id ? getChapterById(id) : undefined;
+  const [tab, setTab] = useState<Tab>("theory");
   const [theoryPage, setTheoryPage] = useState(0);
   const [quizAnswers, setQuizAnswers] = useState<boolean[]>([]);
   const [quizSubmitted, setQuizSubmitted] = useState(false);
-  const [funTaskStarted, setFunTaskStarted] = useState(false);
+
+  useEffect(() => {
+    setTab("theory");
+    setTheoryPage(0);
+    setQuizAnswers([]);
+    setQuizSubmitted(false);
+  }, [id]);
+
+  const cp = chapter ? progress.chapterProgress[chapter.id] : undefined;
+  const chPct = getChapterProgressPercent(cp);
+  const allComplete = isChapterComplete(cp);
+
+  useEffect(() => {
+    if (chapter && allComplete) {
+      markChapterComplete(chapter.id);
+    }
+  }, [chapter, allComplete, markChapterComplete]);
+
+  const theoryText = useMemo(() => {
+    if (!chapter) return "";
+    return (
+      chapter.theory[Math.min(theoryPage, chapter.theory.length - 1)]
+        ?.content ?? ""
+    );
+  }, [chapter, theoryPage]);
 
   if (!chapter) {
     return (
-      <motion.div
-        variants={pageVariants}
-        initial="initial"
-        animate="animate"
-        exit="exit"
-        style={{
-          minHeight: '100vh',
-          backgroundColor: '#0a0e14',
-          padding: '24px 16px 100px',
-          fontFamily: "'Fira Code', monospace",
-          display: 'flex',
-          alignItems: 'center',
-          justifyContent: 'center',
-        }}
-      >
-        <GlassCard>
-          <p style={{ color: '#ff4444', fontSize: 18, fontWeight: 700, marginBottom: 8 }}>Chapter Not Found</p>
-          <p style={{ color: '#ffffff88', fontSize: 13 }}>The chapter "{id}" does not exist.</p>
+      <div className="page">
+        <div className="card empty-state">
+          <p className="empty-title">Chapter not found</p>
+          <p className="empty-text">The chapter “{id}” does not exist.</p>
           <button
-            onClick={() => navigate('/chapters')}
-            style={{
-              marginTop: 16,
-              padding: '10px 20px',
-              borderRadius: 12,
-              border: '1px solid #39d6ff44',
-              backgroundColor: '#39d6ff18',
-              color: '#39d6ff',
-              fontFamily: "'Fira Code', monospace",
-              cursor: 'pointer',
-              width: '100%',
-            }}
+            type="button"
+            className="btn btn-primary"
+            onClick={() => navigate("/chapters")}
           >
-            ← Back to Chapters
+            <Icon name="arrowLeft" size={15} />
+            Back to Chapters
           </button>
-        </GlassCard>
-      </motion.div>
+        </div>
+      </div>
     );
   }
 
-  const cp = progress.chapterProgress[chapter.id];
-  const partsDone = [
-    cp?.theoryDone ?? false,
-    (cp?.challengesCompleted?.length ?? 0) > 0,
-    (cp?.quizScore ?? 0) > 0,
-    cp?.funTaskDone ?? false,
-  ];
-  const chPct = partsDone.filter(Boolean).length * 25;
-
   const tabs: { key: Tab; label: string }[] = [
-    { key: 'theory', label: 'Theory' },
-    { key: 'examples', label: 'Examples' },
-    { key: 'challenges', label: 'Challenges' },
-    { key: 'quiz', label: 'Quiz' },
-    { key: 'funtask', label: 'Fun Task' },
+    { key: "theory", label: "Theory" },
+    { key: "examples", label: "Examples" },
+    { key: "challenges", label: `Challenges (${chapter.challenges.length})` },
+    { key: "quiz", label: `Quiz (${chapter.quiz.length})` },
+    { key: "funtask", label: "Fun Task" },
   ];
 
-  const handleChallengeRun = async (code: string) => {
-    const result = await runPythonCode(code);
-    return result;
-  };
-
-  const handleChallengeComplete = (challengeId: string) => {
-    completeChallenge(chapter.id, challengeId);
-  };
-
-  const handleQuizAnswer = (correct: boolean) => {
-    setQuizAnswers((prev) => [...prev, correct]);
-  };
+  const quizCorrect = quizAnswers.filter(Boolean).length;
+  const quizPct =
+    quizAnswers.length > 0
+      ? Math.round((quizCorrect / quizAnswers.length) * 100)
+      : 0;
 
   const handleQuizSubmit = () => {
-    const score = Math.round((quizAnswers.filter(Boolean).length / quizAnswers.length) * 100);
-    setQuizScore(chapter.id, score);
+    if (quizAnswers.length === 0) return;
+    setQuizScore(chapter.id, quizPct);
     setQuizSubmitted(true);
   };
 
-  const handleFunTaskComplete = () => {
-    completeFunTask(chapter.id);
-    addXP(chapter.xpReward);
-    setFunTaskStarted(true);
-  };
-
-  const allComplete = partsDone.every(Boolean);
+  const currentTheory =
+    chapter.theory[Math.min(theoryPage, chapter.theory.length - 1)];
+  const isLastTheoryPage = theoryPage >= chapter.theory.length - 1;
+  const nextChapter = CHAPTERS.find((c) => c.index === chapter.index + 1);
 
   return (
-    <motion.div
-      variants={pageVariants}
-      initial="initial"
-      animate="animate"
-      exit="exit"
-      transition={{ duration: 0.3 }}
-      style={{
-        minHeight: '100vh',
-        backgroundColor: '#0a0e14',
-        padding: '24px 16px 100px',
-        position: 'relative',
-        fontFamily: "'Fira Code', monospace",
-      }}
-    >
-      <MatrixBg opacity={0.03} />
-
-      <div style={{ display: 'flex', alignItems: 'center', gap: 12, marginBottom: 12 }}>
-        <button
-          onClick={() => navigate('/chapters')}
-          style={{
-            background: 'none',
-            border: 'none',
-            color: '#39d6ff',
-            fontSize: 20,
-            cursor: 'pointer',
-            padding: 4,
-          }}
-        >
-          ←
-        </button>
-        <div style={{ flex: 1 }}>
-          <p style={{ fontSize: 11, color: '#ffffff66' }}>Chapter {chapter.index + 1}</p>
-          <h1
-            style={{
-              fontSize: 20,
-              fontWeight: 700,
-              color: '#ffffff',
-              textShadow: '0 0 20px #00ff9c44',
-            }}
-          >
-            {chapter.title}
-          </h1>
-        </div>
-      </div>
+    <div className="page">
+      <PageHeader
+        back={{ to: "/chapters", label: "Chapters" }}
+        eyebrow={`Chapter ${chapter.index + 1}`}
+        title={chapter.title}
+        subtitle={`${chapter.theory.length} lessons · ${chapter.examples.length} examples · ${chapter.challenges.length} challenges · +${chapter.xpReward} XP`}
+        actions={
+          <span className={`tag${allComplete ? " tag-accent" : " tag-muted"}`}>
+            {allComplete ? "Completed" : `${chPct}% complete`}
+          </span>
+        }
+      />
 
       {chapter.isBossCheckpoint && (
-        <GlassCard
-          glowColor="#ff4444"
-          style={{
-            marginBottom: 16,
-            border: '1px solid #ff444444',
-            textAlign: 'center',
-          }}
-        >
-          <p style={{ fontSize: 14, color: '#ff4444', fontWeight: 700 }}>
-            👾 BOSS CHECKPOINT — Master this chapter to proceed!
-          </p>
-        </GlassCard>
+        <div className="boss-banner" role="note">
+          <Icon name="gamepad" size={17} />
+          Boss checkpoint — master this chapter to proceed.
+        </div>
       )}
 
-      <ProgressBar value={chPct} label="Completion" style={{ marginBottom: 16 }} />
+      <div className="card chapter-summary">
+        <ProgressBar value={chPct} max={100} label="Completion" thick />
+      </div>
 
-      <div style={{ display: 'flex', gap: 6, marginBottom: 20, overflowX: 'auto', paddingBottom: 4 }}>
+      <div className="tabs" role="tablist" aria-label="Chapter sections">
         {tabs.map((t) => (
           <button
             key={t.key}
+            type="button"
+            role="tab"
+            aria-selected={tab === t.key}
+            className="tab"
             onClick={() => {
               setTab(t.key);
               setQuizAnswers([]);
               setQuizSubmitted(false);
-            }}
-            style={{
-              padding: '8px 14px',
-              borderRadius: 10,
-              border: '1px solid',
-              borderColor: tab === t.key ? '#00ff9c66' : '#ffffff15',
-              backgroundColor: tab === t.key ? '#00ff9c18' : 'transparent',
-              color: tab === t.key ? '#00ff9c' : '#ffffff66',
-              fontFamily: "'Fira Code', monospace",
-              fontSize: 12,
-              cursor: 'pointer',
-              whiteSpace: 'nowrap',
-              transition: 'all 0.2s',
             }}
           >
             {t.label}
@@ -215,261 +148,192 @@ export function ChapterDetail() {
         ))}
       </div>
 
-      {tab === 'theory' && (
-        <div>
-          {chapter.theory.map((page, i) => (
-            <GlassCard key={i} style={{ marginBottom: 12 }} glowColor="#39d6ff">
-              {i === 0 && theoryPage === 0 ? (
-                <>
-                  <h3 style={{ fontSize: 16, fontWeight: 600, color: '#39d6ff', marginBottom: 8 }}>
-                    {page.title}
-                  </h3>
-                  <div style={{ marginBottom: 8 }}>
-                    <TerminalText
-                      text={page.content.slice(0, 120) + '...'}
-                      speed={15}
-                      onComplete={() => {}}
-                    />
-                  </div>
-                  <p style={{ color: '#ffffff99', fontSize: 13, lineHeight: 1.6 }}>{page.content}</p>
-                </>
-              ) : (
-                <>
-                  <h3 style={{ fontSize: 16, fontWeight: 600, color: '#39d6ff', marginBottom: 8 }}>
-                    {page.title}
-                  </h3>
-                  <p style={{ color: '#ffffffcc', fontSize: 13, lineHeight: 1.6, whiteSpace: 'pre-wrap' }}>
-                    {page.content}
-                  </p>
-                </>
-              )}
-              {page.codeExample && (
-                <pre
-                  style={{
-                    marginTop: 12,
-                    backgroundColor: '#00000044',
-                    borderRadius: 10,
-                    padding: 12,
-                    fontSize: 12,
-                    color: '#00ff9c',
-                    overflowX: 'auto',
-                    fontFamily: "'Fira Code', monospace",
-                    lineHeight: 1.5,
-                  }}
-                >
-                  {page.codeExample}
-                </pre>
-              )}
-            </GlassCard>
-          ))}
-          {theoryPage < chapter.theory.length - 1 && (
-            <button
-              onClick={() => setTheoryPage((p) => p + 1)}
-              style={{
-                width: '100%',
-                padding: 12,
-                borderRadius: 12,
-                border: '1px solid #00ff9c44',
-                backgroundColor: '#00ff9c18',
-                color: '#00ff9c',
-                fontFamily: "'Fira Code', monospace",
-                fontSize: 13,
-                cursor: 'pointer',
-              }}
-            >
-              Next →
-            </button>
-          )}
-          {!cp?.theoryDone && (
-            <button
-              onClick={() => {
-                completeTheory(chapter.id);
-                addXP(50);
-              }}
-              style={{
-                width: '100%',
-                padding: 12,
-                borderRadius: 12,
-                border: '1px solid #ffd70044',
-                backgroundColor: '#ffd70018',
-                color: '#ffd700',
-                fontFamily: "'Fira Code', monospace",
-                fontSize: 13,
-                cursor: 'pointer',
-                marginTop: 8,
-              }}
-            >
-              ✓ Mark Theory as Complete (+50 XP)
-            </button>
-          )}
-        </div>
-      )}
-
-      {tab === 'examples' && (
-        <div>
-          {chapter.examples.map((ex, i) => (
-            <GlassCard key={i} style={{ marginBottom: 12 }} glowColor="#ffd700">
-              <h3 style={{ fontSize: 15, fontWeight: 600, color: '#ffd700', marginBottom: 4 }}>
-                {ex.title}
-              </h3>
-              <p style={{ fontSize: 12, color: '#ffffff99', marginBottom: 8 }}>{ex.description}</p>
-              <pre
-                style={{
-                  backgroundColor: '#00000044',
-                  borderRadius: 10,
-                  padding: 12,
-                  fontSize: 12,
-                  color: '#00ff9c',
-                  overflowX: 'auto',
-                  fontFamily: "'Fira Code', monospace",
-                  lineHeight: 1.5,
-                  marginBottom: 8,
-                }}
-              >
-                {ex.code}
+      {tab === "theory" && currentTheory && (
+        <div className="tab-panel">
+          <article className="card lesson-card">
+            <div className="section-head">
+              <h2 className="lesson-title">{currentTheory.title}</h2>
+              <span className="lesson-count">
+                Lesson {theoryPage + 1} of {chapter.theory.length}
+              </span>
+            </div>
+            <div className="prose">
+              {theoryText.split(/\n{2,}/).map((para, i) => (
+                <p key={i}>{para}</p>
+              ))}
+            </div>
+            {currentTheory.codeExample && (
+              <pre className="code-block" style={{ marginTop: 14 }}>
+                <code>{currentTheory.codeExample}</code>
               </pre>
-              <div
-                style={{
-                  backgroundColor: '#0a0e14',
-                  borderRadius: 8,
-                  padding: 10,
-                  border: '1px solid #39d6ff22',
-                }}
+            )}
+            <div className="lesson-nav">
+              <button
+                type="button"
+                className="btn btn-secondary"
+                disabled={theoryPage === 0}
+                onClick={() => setTheoryPage((p) => Math.max(0, p - 1))}
               >
-                <p style={{ fontSize: 10, color: '#39d6ff88', marginBottom: 4 }}>Output:</p>
-                <pre
-                  style={{
-                    fontSize: 12,
-                    color: '#39d6ff',
-                    fontFamily: "'Fira Code', monospace",
-                    margin: 0,
-                  }}
+                <Icon name="arrowLeft" size={15} />
+                Previous
+              </button>
+              <span className="lesson-count">
+                {theoryPage + 1} / {chapter.theory.length}
+              </span>
+              {!isLastTheoryPage ? (
+                <button
+                  type="button"
+                  className="btn btn-primary"
+                  onClick={() =>
+                    setTheoryPage((p) =>
+                      Math.min(chapter.theory.length - 1, p + 1),
+                    )
+                  }
                 >
-                  {ex.output}
-                </pre>
+                  Next lesson
+                  <Icon name="arrowRight" size={15} />
+                </button>
+              ) : cp?.theoryDone ? (
+                <span className="tag tag-accent">
+                  <Icon name="check" size={12} />
+                  Theory done
+                </span>
+              ) : (
+                <button
+                  type="button"
+                  className="btn btn-primary"
+                  onClick={() => completeTheory(chapter.id)}
+                >
+                  <Icon name="check" size={15} />
+                  Mark theory complete (+50 XP)
+                </button>
+              )}
+            </div>
+          </article>
+        </div>
+      )}
+
+      {tab === "examples" && (
+        <div className="tab-panel">
+          {chapter.examples.map((ex, i) => (
+            <article key={i} className="card lesson-card">
+              <h3 className="example-title">{ex.title}</h3>
+              <p className="example-desc">{ex.description}</p>
+              <pre className="code-block example-code">
+                <code>{ex.code}</code>
+              </pre>
+              <div className="output-block">
+                <p className="output-label">Output</p>
+                <pre>{ex.output}</pre>
               </div>
-            </GlassCard>
+            </article>
           ))}
         </div>
       )}
 
-      {tab === 'challenges' && (
-        <div>
+      {tab === "challenges" && (
+        <div className="tab-panel">
           {chapter.challenges.map((challenge, i) => (
-            <div key={i} style={{ marginBottom: 16 }}>
-              <ChallengeCard
-                challenge={challenge}
-                index={i}
-                onRun={async (code) => {
-                  const { output, error } = await runPythonCode(code);
-                  return output || error || '';
-                }}
-                onComplete={() => handleChallengeComplete(`${chapter.id}-${i}`)}
-              />
-            </div>
+            <ChallengeCard
+              key={`${chapter.id}-${i}`}
+              challenge={challenge}
+              index={i}
+              completed={
+                cp?.challengesCompleted.includes(`${chapter.id}-${i}`) ?? false
+              }
+              onRun={(code) => runPythonCode(code)}
+              onComplete={() =>
+                completeChallenge(chapter.id, `${chapter.id}-${i}`)
+              }
+            />
           ))}
         </div>
       )}
 
-      {tab === 'quiz' && (
-        <div>
+      {tab === "quiz" && (
+        <div className="tab-panel">
           {chapter.quiz.map((q, i) => (
-            <div key={i} style={{ marginBottom: 12 }}>
-              <QuizQuestion
-                question={q}
-                onAnswer={(correct) => handleQuizAnswer(correct)}
-                disabled={quizSubmitted}
-              />
-            </div>
+            <QuizQuestion
+              key={`${chapter.id}-q-${i}`}
+              question={q}
+              onAnswer={(correct) =>
+                setQuizAnswers((prev) => [...prev, correct])
+              }
+              disabled={quizSubmitted}
+            />
           ))}
-          {!quizSubmitted && quizAnswers.length === chapter.quiz.length && (
-            <button
-              onClick={handleQuizSubmit}
-              style={{
-                width: '100%',
-                padding: 14,
-                borderRadius: 12,
-                border: '1px solid #00ff9c44',
-                backgroundColor: '#00ff9c18',
-                color: '#00ff9c',
-                fontFamily: "'Fira Code', monospace",
-                fontSize: 14,
-                fontWeight: 600,
-                cursor: 'pointer',
-                marginTop: 8,
-              }}
-            >
-              📊 Submit Quiz
-            </button>
-          )}
+          {!quizSubmitted &&
+            quizAnswers.length === chapter.quiz.length &&
+            chapter.quiz.length > 0 && (
+              <button
+                type="button"
+                className="btn btn-primary btn-block"
+                onClick={handleQuizSubmit}
+              >
+                <Icon name="check" size={16} />
+                Submit quiz ({quizCorrect}/{quizAnswers.length})
+              </button>
+            )}
           {quizSubmitted && (
-            <GlassCard glowColor="#00ff9c" style={{ marginTop: 12, textAlign: 'center' }}>
-              <p style={{ fontSize: 18, color: '#00ff9c', fontWeight: 700 }}>
-                Score: {quizAnswers.filter(Boolean).length}/{quizAnswers.length}
+            <div className="card quiz-summary">
+              <p className="quiz-summary-score">
+                {quizCorrect}/{quizAnswers.length} correct · {quizPct}%
               </p>
-              <p style={{ fontSize: 12, color: '#ffffff88', marginTop: 4 }}>
-                +{Math.round((quizAnswers.filter(Boolean).length / quizAnswers.length) * 100)} XP
+              <p className="quiz-summary-xp">
+                Quiz score saved
+                {cp?.quizScore ? ` · best ${cp.quizScore}%` : ""}
               </p>
-            </GlassCard>
+            </div>
           )}
         </div>
       )}
 
-      {tab === 'funtask' && (
-        <div>
+      {tab === "funtask" && (
+        <div className="tab-panel">
           <FunTaskCard
             funTask={chapter.funTask}
-            onStart={() => {
-              setFunTaskStarted(true);
-              handleFunTaskComplete();
-            }}
+            completed={cp?.funTaskDone ?? false}
+            onStart={() => completeFunTask(chapter.id)}
           />
-          {funTaskStarted && (
-            <GlassCard glowColor="#00ff9c" style={{ marginTop: 12, textAlign: 'center' }}>
-              <p style={{ fontSize: 16, color: '#00ff9c', fontWeight: 700 }}>
-                ✅ Fun Task Completed!
-              </p>
-              <p style={{ fontSize: 12, color: '#ffffff88' }}>+{chapter.xpReward} XP earned</p>
-            </GlassCard>
+          {cp?.funTaskDone && (
+            <div className="card quiz-summary">
+              <p className="quiz-summary-score">Fun task completed</p>
+              <p className="quiz-summary-xp">+{chapter.xpReward} XP earned</p>
+            </div>
           )}
         </div>
       )}
 
       {allComplete && (
-        <GlassCard
-          glowColor="#00ff9c"
-          style={{
-            marginTop: 20,
-            textAlign: 'center',
-            border: '1px solid #00ff9c44',
-          }}
-        >
-          <p style={{ fontSize: 18, color: '#00ff9c', fontWeight: 700, marginBottom: 4 }}>
-            🎉 Chapter Complete!
+        <div className="card defeat-card" style={{ marginTop: 18 }}>
+          <p className="defeat-title">Chapter complete</p>
+          <p className="defeat-text">
+            {chapter.xpReward} XP chapter reward earned. Keep the streak going.
           </p>
-          <p style={{ fontSize: 12, color: '#ffffff88' }}>
-            Total XP earned: {chapter.xpReward}
-          </p>
-          <button
-            onClick={() => {
-              const next = CHAPTERS.find((c) => c.index === chapter.index + 1);
-              if (next) navigate(`/chapter/${next.id}`);
-            }}
-            style={{
-              marginTop: 12,
-              padding: '10px 24px',
-              borderRadius: 12,
-              border: '1px solid #00ff9c44',
-              backgroundColor: '#00ff9c18',
-              color: '#00ff9c',
-              fontFamily: "'Fira Code', monospace",
-              cursor: 'pointer',
-            }}
-          >
-            Next Chapter →
-          </button>
-        </GlassCard>
+          {nextChapter ? (
+            <button
+              type="button"
+              className="btn btn-primary"
+              onClick={() => {
+                setQuizAnswers([]);
+                setQuizSubmitted(false);
+                navigate(`/chapter/${nextChapter.id}`);
+              }}
+            >
+              Next chapter: {nextChapter.title}
+              <Icon name="arrowRight" size={15} />
+            </button>
+          ) : (
+            <button
+              type="button"
+              className="btn btn-primary"
+              onClick={() => navigate("/chapters")}
+            >
+              Back to Chapters
+            </button>
+          )}
+        </div>
       )}
-    </motion.div>
+    </div>
   );
 }

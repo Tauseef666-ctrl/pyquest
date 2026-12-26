@@ -1,74 +1,80 @@
-import { useState } from 'react';
-import { motion } from 'framer-motion';
-import { useAppStore } from '../store/appStore';
-import MatrixBg from '../components/MatrixBg';
-import GlassCard from '../components/GlassCard';
-import CodeEditor from '../components/CodeEditor';
-import ProgressBar from '../components/ProgressBar';
-import ConfettiBurst from '../components/ConfettiBurst';
-import { runPythonCode } from '../utils/pyodide';
-
-const pageVariants = {
-  initial: { opacity: 0, y: 24 },
-  animate: { opacity: 1, y: 0 },
-  exit: { opacity: 0, y: -24 },
-};
+import { useState } from "react";
+import { useAppStore } from "../store/appStore";
+import CodeEditor from "../components/CodeEditor";
+import ProgressBar from "../components/ProgressBar";
+import ConfettiBurst from "../components/ConfettiBurst";
+import PageHeader from "../components/PageHeader";
+import Icon from "../components/Icon";
+import { runPythonCode } from "../utils/pyodide";
+import { playSuccessSound, vibrate } from "../utils/feedback";
 
 const BOSS_LEVELS = [
   {
-    title: 'Game Maker Studio',
-    description: 'Choose a template to build a complete Python game',
-    instruction: 'Select one of the templates below to populate the editor with starter code. Then modify and run it!',
+    title: "Game Maker Studio",
+    description: "Choose a template to build a complete Python game",
+    instruction:
+      "Select one of the templates below to populate the editor with starter code. Then modify and run it!",
   },
   {
-    title: 'Add Scoring',
-    description: 'Implement a scoring system for your game',
-    instruction: 'Add a variable to track score and display it. The score should increase when the player succeeds.',
+    title: "Add Scoring",
+    description: "Implement a scoring system for your game",
+    instruction:
+      "Add a variable to track score and display it. The score should increase when the player succeeds.",
   },
   {
-    title: 'Add Difficulty',
-    description: 'Make your game progressively harder',
-    instruction: 'Add logic that increases difficulty as the player progresses (e.g., faster speed, fewer chances).',
+    title: "Add Difficulty",
+    description: "Make your game progressively harder",
+    instruction:
+      "Add logic that increases difficulty as the player progresses (e.g., faster speed, fewer chances).",
   },
   {
-    title: 'Add UI Elements',
-    description: 'Improve your game with a title screen and game over screen',
-    instruction: 'Add print statements to show a title screen and a game over screen with the final score.',
+    title: "Add UI Elements",
+    description: "Improve your game with a title screen and game over screen",
+    instruction:
+      "Add print statements to show a title screen and a game over screen with the final score.",
   },
   {
-    title: 'Input Handling',
-    description: 'Polish how the player interacts with your game',
-    instruction: 'Use input() effectively. Add input validation to handle invalid entries gracefully.',
+    title: "Input Handling",
+    description: "Polish how the player interacts with your game",
+    instruction:
+      "Use input() effectively. Add input validation to handle invalid entries gracefully.",
   },
   {
-    title: 'Add Power-ups',
-    description: 'Create special abilities the player can use',
-    instruction: 'Add at least one power-up that gives the player a temporary advantage.',
+    title: "Add Power-ups",
+    description: "Create special abilities the player can use",
+    instruction:
+      "Add at least one power-up that gives the player a temporary advantage.",
   },
   {
-    title: 'High Score System',
-    description: 'Save and display high scores',
-    instruction: 'Store the high score in a variable. Display it at the start of each game. Update it when beaten.',
+    title: "High Score System",
+    description: "Save and display high scores",
+    instruction:
+      "Store the high score in a variable. Display it at the start of each game. Update it when beaten.",
   },
   {
-    title: 'Sound Effects (ASCII)',
-    description: 'Add visual feedback for game events',
-    instruction: 'Add ASCII art or special characters that appear for key events (score, game over, power-up).',
+    title: "Sound Effects (ASCII)",
+    description: "Add visual feedback for game events",
+    instruction:
+      "Add ASCII art or special characters that appear for key events (score, game over, power-up).",
   },
   {
-    title: 'Polish & Refactor',
-    description: 'Clean up your code and add comments',
-    instruction: 'Refactor your code into functions. Add docstrings and comments explaining each part.',
+    title: "Polish & Refactor",
+    description: "Clean up your code and add comments",
+    instruction:
+      "Refactor your code into functions. Add docstrings and comments explaining each part.",
   },
   {
-    title: '👾 Boss Judge',
-    description: 'Submit your final project for evaluation',
-    instruction: 'Your final game will be evaluated against the rubric below. Complete all checks to defeat the boss!',
+    title: "👾 Boss Judge",
+    description: "Submit your final project for evaluation",
+    instruction:
+      "Your final game will be evaluated against the rubric below. Complete all checks to defeat the boss!",
   },
 ];
 
 const TEMPLATES = [
-  { label: 'Number Guesser', code: `import random
+  {
+    label: "Number Guesser",
+    code: `import random
 
 def number_guesser():
     number = random.randint(1, 100)
@@ -90,8 +96,11 @@ def number_guesser():
         except ValueError:
             print("Please enter a valid number")
 
-number_guesser()` },
-  { label: 'Text Adventure', code: `# Text Adventure
+number_guesser()`,
+  },
+  {
+    label: "Text Adventure",
+    code: `# Text Adventure
 def start_adventure():
     print("=== TEXT ADVENTURE ===")
     print("You wake up in a mysterious room.")
@@ -104,8 +113,11 @@ def start_adventure():
     else:
         print("You wander aimlessly...")
 
-start_adventure()` },
-  { label: 'RPS', code: `import random
+start_adventure()`,
+  },
+  {
+    label: "RPS",
+    code: `import random
 
 def rock_paper_scissors():
     choices = ["rock", "paper", "scissors"]
@@ -134,8 +146,11 @@ def rock_paper_scissors():
     
     print(f"Final score: {score}/5")
 
-rock_paper_scissors()` },
-  { label: 'Quiz Game', code: `def quiz_game():
+rock_paper_scissors()`,
+  },
+  {
+    label: "Quiz Game",
+    code: `def quiz_game():
     questions = [
         {"q": "What is 2+2?", "a": "4"},
         {"q": "What color is the sky?", "a": "blue"},
@@ -154,8 +169,11 @@ rock_paper_scissors()` },
     
     print(f"Final score: {score}/{len(questions)}")
 
-quiz_game()` },
-  { label: 'Tic-Tac-Toe', code: `def print_board(board):
+quiz_game()`,
+  },
+  {
+    label: "Tic-Tac-Toe",
+    code: `def print_board(board):
     for row in board:
         print(" | ".join(row))
         print("-" * 9)
@@ -199,330 +217,253 @@ def tic_tac_toe():
     print_board(board)
     print("It's a tie!")
 
-tic_tac_toe()` },
+tic_tac_toe()`,
+  },
 ];
 
 const BOSS_RUBRIC = [
-  'Game runs without errors',
-  'Scoring system implemented',
-  'Difficulty progression works',
-  'Input validation present',
-  'Game over / restart logic',
-  'Code is organized with functions',
-  'Comments and docstrings added',
-  'User experience is polished',
+  "Game runs without errors",
+  "Scoring system implemented",
+  "Difficulty progression works",
+  "Input validation present",
+  "Game over / restart logic",
+  "Code is organized with functions",
+  "Comments and docstrings added",
+  "User experience is polished",
 ];
 
 export function Boss() {
-  const { bossLevel, setBossLevel, completeBossLevel, appendBossCode, addXP } = useAppStore();
-  const [code, setCode] = useState('');
-  const [output, setOutput] = useState('');
+  const { bossLevel, setBossLevel, completeBossLevel, appendBossCode } =
+    useAppStore();
+  const [code, setCode] = useState("");
+  const [output, setOutput] = useState("");
   const [error, setError] = useState<string | null>(null);
   const [running, setRunning] = useState(false);
   const [showConfetti, setShowConfetti] = useState(false);
-  const [rubricChecks, setRubricChecks] = useState<boolean[]>(Array(BOSS_RUBRIC.length).fill(false));
-  const [defeated, setDefeated] = useState(false);
+  const [rubricChecks, setRubricChecks] = useState<boolean[]>(
+    Array(BOSS_RUBRIC.length).fill(false),
+  );
+  const [defeated, setDefeated] = useState(bossLevel.defeated);
 
   const level = bossLevel.currentBossLevel;
+  const brief = BOSS_LEVELS[level - 1];
 
   const handleRun = async () => {
+    if (running || !code.trim()) return;
     setRunning(true);
     setError(null);
-    setOutput('');
+    setOutput("");
     const result = await runPythonCode(code);
     setOutput(result.output);
     setError(result.error);
     setRunning(false);
   };
 
-  const handleTemplateSelect = (t: typeof TEMPLATES[0]) => {
-    setCode(t.code);
-  };
-
   const handleCompleteLevel = () => {
+    if (level >= 10 && !rubricChecks.every(Boolean)) return;
     appendBossCode(code);
     if (level >= 10) {
-      const allChecked = rubricChecks.every(Boolean);
-      if (!allChecked) return;
-    }
-    completeBossLevel();
-    addXP(200);
-    if (level === 10) {
+      if (bossLevel.defeated) return;
       setShowConfetti(true);
       setDefeated(true);
+      playSuccessSound();
+      vibrate([20, 60, 30]);
       setTimeout(() => setShowConfetti(false), 2500);
+    } else {
+      playSuccessSound();
+      vibrate(12);
     }
+    completeBossLevel();
   };
 
   const handleExportPy = () => {
-    const blob = new Blob([bossLevel.bossProjectCode || code], { type: 'text/plain' });
+    const blob = new Blob([bossLevel.bossProjectCode || code], {
+      type: "text/plain",
+    });
     const url = URL.createObjectURL(blob);
-    const a = document.createElement('a');
+    const a = document.createElement("a");
     a.href = url;
-    a.download = 'boss_project.py';
+    a.download = "boss_project.py";
     a.click();
     URL.revokeObjectURL(url);
   };
 
   return (
-    <motion.div
-      variants={pageVariants}
-      initial="initial"
-      animate="animate"
-      exit="exit"
-      transition={{ duration: 0.3 }}
-      style={{
-        minHeight: '100vh',
-        backgroundColor: '#0a0e14',
-        padding: '24px 16px 100px',
-        position: 'relative',
-        fontFamily: "'Fira Code', monospace",
-      }}
-    >
-      <MatrixBg opacity={0.03} />
-      <ConfettiBurst active={showConfetti} onComplete={() => {}} />
+    <div className="page">
+      <ConfettiBurst active={showConfetti} />
 
-      <h1
-        style={{
-          fontSize: 24,
-          fontWeight: 700,
-          color: '#ff4444',
-          textShadow: '0 0 20px #ff444466',
-          marginBottom: 16,
-        }}
-      >
-        👾 Boss Level
-      </h1>
+      <PageHeader
+        eyebrow="Capstone"
+        title="Boss Level"
+        subtitle="Build a real Python project across 10 levels. Pick a template at level 1, then level up your game one feature at a time."
+        actions={<span className="tag tag-boss">Level {level}/10</span>}
+      />
 
-      <ProgressBar value={level} max={10} label={`Level ${level}/10`} color="#ff4444" />
-
-      <div
-        style={{
-          display: 'flex',
-          gap: 6,
-          flexWrap: 'wrap',
-          margin: '16px 0',
-        }}
-      >
-        {Array.from({ length: 10 }, (_, i) => (
-          <button
-            key={i}
-            onClick={() => setBossLevel(i + 1)}
-            style={{
-              width: 36,
-              height: 36,
-              borderRadius: 8,
-              border: '1px solid',
-              borderColor: level === i + 1 ? '#ff4444' : '#ffffff22',
-              backgroundColor: level === i + 1 ? '#ff444418' : 'transparent',
-              color: level === i + 1 ? '#ff4444' : '#ffffff66',
-              fontFamily: "'Fira Code', monospace",
-              fontSize: 12,
-              fontWeight: 600,
-              cursor: 'pointer',
-            }}
-          >
-            {i + 1}
-          </button>
-        ))}
+      <div className="card">
+        <ProgressBar
+          value={level}
+          max={10}
+          label={`Boss progress · level ${level} of 10`}
+          color="var(--danger)"
+        />
       </div>
 
-      <GlassCard glowColor="#ff4444" style={{ marginBottom: 16 }}>
-        <h3 style={{ fontSize: 16, fontWeight: 700, color: '#ff4444', marginBottom: 4 }}>
-          {BOSS_LEVELS[level - 1].title}
-        </h3>
-        <p style={{ fontSize: 12, color: '#ffffffaa', marginBottom: 8 }}>
-          {BOSS_LEVELS[level - 1].description}
-        </p>
-        <p style={{ fontSize: 12, color: '#39d6ff' }}>💡 {BOSS_LEVELS[level - 1].instruction}</p>
-      </GlassCard>
-
-      {level === 1 && (
-        <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap', marginBottom: 16 }}>
-          {TEMPLATES.map((t) => (
+      <div className="level-grid" role="group" aria-label="Boss levels">
+        {Array.from({ length: 10 }, (_, i) => {
+          const n = i + 1;
+          const cls = `level-btn${level === n ? " is-active" : ""}${
+            bossLevel.defeated || n < level ? " is-defeated" : ""
+          }`;
+          return (
             <button
-              key={t.label}
-              onClick={() => handleTemplateSelect(t)}
-              style={{
-                padding: '8px 14px',
-                borderRadius: 10,
-                border: '1px solid #00ff9c44',
-                backgroundColor: '#00ff9c18',
-                color: '#00ff9c',
-                fontFamily: "'Fira Code', monospace",
-                fontSize: 11,
-                cursor: 'pointer',
-              }}
+              key={n}
+              type="button"
+              className={cls}
+              onClick={() => setBossLevel(n)}
+              aria-current={level === n ? "step" : undefined}
             >
-              {t.label}
+              {bossLevel.defeated || n < level ? (
+                <Icon name="check" size={14} />
+              ) : (
+                n
+              )}
             </button>
-          ))}
-        </div>
-      )}
+          );
+        })}
+      </div>
 
-      <CodeEditor code={code} onChange={setCode} minHeight="200px" />
+      <div className="boss-sections">
+        <section className="card">
+          <h2 className="boss-brief-title">{brief.title}</h2>
+          <p className="boss-brief-desc">{brief.description}</p>
+          <p className="boss-instruction">
+            <Icon name="bulb" size={16} />
+            <span>{brief.instruction}</span>
+          </p>
+        </section>
 
-      <div style={{ display: 'flex', gap: 10, margin: '12px 0' }}>
-        <button
-          onClick={handleRun}
-          disabled={running || !code.trim()}
-          style={{
-            flex: 1,
-            padding: '10px 0',
-            borderRadius: 10,
-            border: '1px solid #00ff9c44',
-            backgroundColor: '#00ff9c18',
-            color: '#00ff9c',
-            fontFamily: "'Fira Code', monospace",
-            fontSize: 13,
-            cursor: running ? 'not-allowed' : 'pointer',
-            opacity: running ? 0.5 : 1,
-          }}
-        >
-          {running ? 'Running...' : '▶ Run'}
-        </button>
-        {level < 10 && (
-          <button
-            onClick={handleCompleteLevel}
-            style={{
-              flex: 1,
-              padding: '10px 0',
-              borderRadius: 10,
-              border: '1px solid #ffd70044',
-              backgroundColor: '#ffd70018',
-              color: '#ffd700',
-              fontFamily: "'Fira Code', monospace",
-              fontSize: 13,
-              cursor: 'pointer',
-            }}
-          >
-            Complete Level ✓
-          </button>
+        {level === 1 && (
+          <div className="template-row">
+            {TEMPLATES.map((t) => (
+              <button
+                key={t.label}
+                type="button"
+                className="btn btn-outline"
+                onClick={() => setCode(t.code)}
+              >
+                {t.label}
+              </button>
+            ))}
+          </div>
+        )}
+
+        <section className="card">
+          <div className="section-head">
+            <h2 className="section-title">Your project code</h2>
+            <span className="section-note">Python · runs in your browser</span>
+          </div>
+          <CodeEditor
+            code={code}
+            onChange={setCode}
+            minHeight="220px"
+            ariaLabel="Boss project code editor"
+          />
+          <div className="challenge-actions" style={{ marginTop: 12 }}>
+            <button
+              type="button"
+              className="btn btn-primary"
+              onClick={handleRun}
+              disabled={running || !code.trim()}
+            >
+              <Icon name="play" size={15} />
+              {running ? "Running…" : "Run project"}
+            </button>
+            {level < 10 && (
+              <button
+                type="button"
+                className="btn btn-secondary"
+                onClick={handleCompleteLevel}
+                disabled={!code.trim()}
+              >
+                <Icon name="check" size={15} />
+                Complete level (+200 XP)
+              </button>
+            )}
+            {(bossLevel.bossProjectCode || code) && (
+              <button
+                type="button"
+                className="btn btn-ghost push-right"
+                onClick={handleExportPy}
+              >
+                <Icon name="download" size={15} />
+                Export .py
+              </button>
+            )}
+          </div>
+        </section>
+
+        {(output || error) && (
+          <div className={`output-block${error ? " is-error" : ""}`}>
+            <p className="output-label">{error ? "Error" : "Output"}</p>
+            <pre>{error || output}</pre>
+          </div>
+        )}
+
+        {level === 10 && (
+          <section className="card">
+            <h3 className="rubric-title">Boss judge rubric</h3>
+            <div className="rubric-list">
+              {BOSS_RUBRIC.map((item, i) => (
+                <label
+                  key={item}
+                  className={`rubric-item${rubricChecks[i] ? " is-checked" : ""}`}
+                >
+                  <input
+                    type="checkbox"
+                    checked={rubricChecks[i]}
+                    onChange={() =>
+                      setRubricChecks((prev) => {
+                        const next = [...prev];
+                        next[i] = !next[i];
+                        return next;
+                      })
+                    }
+                  />
+                  {item}
+                </label>
+              ))}
+            </div>
+            <button
+              type="button"
+              className="btn btn-primary btn-block"
+              style={{ marginTop: 14 }}
+              onClick={handleCompleteLevel}
+              disabled={!rubricChecks.every(Boolean) || bossLevel.defeated}
+            >
+              <Icon name="trophy" size={16} />
+              {bossLevel.defeated ? "Boss defeated" : "Defeat the boss"}
+            </button>
+          </section>
+        )}
+
+        {(defeated || bossLevel.defeated) && (
+          <section className="card defeat-card">
+            <p className="defeat-title">Boss defeated</p>
+            <p className="defeat-text">
+              Your final project is complete. +200 XP earned and a badge waiting
+              in your profile.
+            </p>
+            <button
+              type="button"
+              className="btn btn-primary"
+              onClick={handleExportPy}
+            >
+              <Icon name="download" size={15} />
+              Export .py
+            </button>
+          </section>
         )}
       </div>
-
-      {(output || error) && (
-        <GlassCard
-          glowColor={error ? '#ff4444' : '#00ff9c'}
-          style={{ marginBottom: 16 }}
-        >
-          {output && (
-            <pre
-              style={{
-                fontSize: 12,
-                color: '#00ff9c',
-                fontFamily: "'Fira Code', monospace",
-                whiteSpace: 'pre-wrap',
-                margin: 0,
-              }}
-            >
-              {output}
-            </pre>
-          )}
-          {error && (
-            <pre
-              style={{
-                fontSize: 12,
-                color: '#ff4444',
-                fontFamily: "'Fira Code', monospace",
-                whiteSpace: 'pre-wrap',
-                margin: 0,
-              }}
-            >
-              {error}
-            </pre>
-          )}
-        </GlassCard>
-      )}
-
-      {level === 10 && (
-        <GlassCard glowColor="#ff4444" style={{ marginBottom: 16 }}>
-          <h4 style={{ fontSize: 14, color: '#ff4444', fontWeight: 700, marginBottom: 12 }}>
-            📋 Boss Judge Rubric
-          </h4>
-          {BOSS_RUBRIC.map((item, i) => (
-            <label
-              key={i}
-              style={{
-                display: 'flex',
-                alignItems: 'center',
-                gap: 10,
-                padding: '6px 0',
-                fontSize: 12,
-                color: rubricChecks[i] ? '#00ff9c' : '#ffffff88',
-                cursor: 'pointer',
-              }}
-            >
-              <input
-                type="checkbox"
-                checked={rubricChecks[i]}
-                onChange={() =>
-                  setRubricChecks((prev) => {
-                    const next = [...prev];
-                    next[i] = !next[i];
-                    return next;
-                  })
-                }
-                style={{ accentColor: '#00ff9c' }}
-              />
-              {item}
-            </label>
-          ))}
-          <button
-            onClick={handleCompleteLevel}
-            disabled={!rubricChecks.every(Boolean)}
-            style={{
-              width: '100%',
-              padding: 14,
-              marginTop: 12,
-              borderRadius: 12,
-              border: '1px solid #ff444444',
-              backgroundColor: '#ff444418',
-              color: '#ff4444',
-              fontFamily: "'Fira Code', monospace",
-              fontSize: 14,
-              fontWeight: 700,
-              cursor: rubricChecks.every(Boolean) ? 'pointer' : 'not-allowed',
-              opacity: rubricChecks.every(Boolean) ? 1 : 0.5,
-            }}
-          >
-            🏆 Defeat Boss!
-          </button>
-        </GlassCard>
-      )}
-
-      {defeated && (
-        <GlassCard
-          glowColor="#00ff9c"
-          style={{
-            textAlign: 'center',
-            border: '2px solid #00ff9c44',
-            marginBottom: 16,
-          }}
-        >
-          <p style={{ fontSize: 24, fontWeight: 700, color: '#00ff9c', marginBottom: 8 }}>
-            🎉 BOSS DEFEATED!
-          </p>
-          <p style={{ fontSize: 13, color: '#ffffffcc', marginBottom: 12 }}>
-            Your final project is complete. +200 XP earned!
-          </p>
-          <button
-            onClick={handleExportPy}
-            style={{
-              padding: '10px 24px',
-              borderRadius: 12,
-              border: '1px solid #00ff9c44',
-              backgroundColor: '#00ff9c18',
-              color: '#00ff9c',
-              fontFamily: "'Fira Code', monospace",
-              fontSize: 13,
-              cursor: 'pointer',
-            }}
-          >
-            📥 Export .py
-          </button>
-        </GlassCard>
-      )}
-    </motion.div>
+    </div>
   );
 }

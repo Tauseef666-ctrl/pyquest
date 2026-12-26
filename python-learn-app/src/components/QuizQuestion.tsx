@@ -1,8 +1,8 @@
-import { useState } from 'react';
-import GlassCard from './GlassCard';
-import CodeEditor from './CodeEditor';
+import { useId, useState } from "react";
+import Icon from "./Icon";
+import { playSuccessSound, vibrate } from "../utils/feedback";
 
-type QuestionType = 'mcq' | 'fill-blank' | 'code-output' | 'spot-bug';
+type QuestionType = "mcq" | "fill-blank" | "code-output" | "spot-bug";
 
 interface Question {
   type: QuestionType;
@@ -11,8 +11,6 @@ interface Question {
   options?: string[];
   answer: string;
   explanation: string;
-  buggyLines?: number[];
-  correctLine?: number;
 }
 
 interface QuizQuestionProps {
@@ -26,143 +24,111 @@ export default function QuizQuestion({
   onAnswer,
   disabled = false,
 }: QuizQuestionProps) {
+  const inputId = useId();
   const [answered, setAnswered] = useState(false);
+  const [wasCorrect, setWasCorrect] = useState(false);
   const [selected, setSelected] = useState<string | null>(null);
-  const [textInput, setTextInput] = useState('');
-  const [bugLine, setBugLine] = useState<number | null>(null);
+  const [textInput, setTextInput] = useState("");
 
-  const isCorrect = () => {
-    if (!answered) return false;
-    if (question.type === 'mcq') return selected === question.answer;
-    if (question.type === 'fill-blank')
-      return textInput.trim().toLowerCase() === question.answer.trim().toLowerCase();
-    if (question.type === 'code-output')
-      return textInput.trim() === question.answer.trim();
-    if (question.type === 'spot-bug') return bugLine === question.correctLine;
-    return false;
-  };
+  const useOptions =
+    question.type !== "fill-blank" &&
+    Boolean(question.options && question.options.length > 0);
 
-  const handleAnswer = (val?: string) => {
+  const submitChoice = (option: string) => {
     if (disabled || answered) return;
-    if (val !== undefined) setSelected(val);
-    const correct =
-      question.type === 'mcq'
-        ? val === question.answer
-        : question.type === 'spot-bug'
-          ? bugLine === question.correctLine
-          : textInput.trim().toLowerCase() === question.answer.trim().toLowerCase();
-    if (question.type !== 'spot-bug' && question.type !== 'mcq') {
-      setAnswered(true);
-      onAnswer(correct);
-    }
-  };
-
-  const handleConfirmText = () => {
-    if (disabled || answered) return;
+    const correct = option === question.answer;
+    setSelected(option);
+    setWasCorrect(correct);
     setAnswered(true);
-    const correct = textInput.trim().toLowerCase() === question.answer.trim().toLowerCase();
+    if (correct) {
+      playSuccessSound();
+      vibrate(12);
+    }
     onAnswer(correct);
   };
 
-  const handleSpotBug = (line: number) => {
-    if (disabled || answered) return;
-    setBugLine(line);
+  const submitText = () => {
+    if (disabled || answered || !textInput.trim()) return;
+    const given =
+      question.type === "code-output"
+        ? textInput.replace(/\r\n/g, "\n").trim()
+        : textInput.trim().toLowerCase();
+    const expected =
+      question.type === "code-output"
+        ? question.answer.replace(/\r\n/g, "\n").trim()
+        : question.answer.trim().toLowerCase();
+    const correct = given === expected;
+    setWasCorrect(correct);
     setAnswered(true);
-    onAnswer(line === question.correctLine);
+    if (correct) {
+      playSuccessSound();
+      vibrate(12);
+    }
+    onAnswer(correct);
   };
 
   return (
-    <GlassCard className="space-y-4">
-      <p className="text-white/90 font-mono text-sm">{question.question}</p>
+    <section className="card quiz-card">
+      <p className="quiz-question-text">{question.question}</p>
 
-      {question.code && question.type !== 'spot-bug' && (
-        <CodeEditor code={question.code} readOnly minHeight="120px" />
-      )}
+      {question.code && <pre className="code-block">{question.code}</pre>}
 
-      {question.type === 'spot-bug' && question.code && (
-        <pre className="bg-black/40 rounded-lg p-3 text-sm font-mono text-white/80 overflow-x-auto">
-          {question.code.split('\n').map((line, i) => (
-            <div key={i} className="flex items-start gap-2">
-              <span className="text-white/30 w-8 shrink-0 text-right select-none">
-                {i + 1}
-              </span>
-              <span className="flex-1">{line}</span>
-            </div>
-          ))}
-        </pre>
-      )}
-
-      {question.type === 'spot-bug' && question.code && (
-        <div className="space-y-1">
-          {question.code.split('\n').map((_, i) => (
-            <label
-              key={i}
-              className={`flex items-center gap-2 px-3 py-1.5 rounded-lg cursor-pointer text-sm font-mono transition-colors ${
-                answered
-                  ? i === question.correctLine
-                    ? 'bg-[#00ff9c]/20 text-[#00ff9c]'
-                    : bugLine === i
-                      ? 'bg-red-500/20 text-red-400'
-                      : 'text-white/40'
-                  : 'text-white/60 hover:bg-white/5'
-              }`}
-            >
-              <input
-                type="radio"
-                name="bug-line"
-                value={i}
-                checked={bugLine === i}
-                onChange={() => handleSpotBug(i)}
-                disabled={disabled || answered}
-                className="accent-[#00ff9c]"
-              />
-              Line {i + 1}
-            </label>
-          ))}
-        </div>
-      )}
-
-      {question.type === 'mcq' && question.options && (
-        <div className="space-y-2">
-          {question.options.map((opt) => {
-            let bg = 'bg-white/5 hover:bg-white/10';
-            if (answered) {
-              if (opt === question.answer) bg = 'bg-[#00ff9c]/20 border-[#00ff9c]';
-              else if (opt === selected) bg = 'bg-red-500/20 border-red-500';
-            }
+      {useOptions ? (
+        <div className="quiz-options" role="group" aria-label="Answer choices">
+          {question.options!.map((option, i) => {
+            const isAnswer = option === question.answer;
+            const isSelected = option === selected;
+            let stateClass = "";
+            if (answered && isAnswer) stateClass = " is-correct";
+            else if (answered && isSelected) stateClass = " is-wrong";
             return (
               <button
-                key={opt}
+                key={`${i}-${option}`}
+                type="button"
+                className={`quiz-option${stateClass}`}
+                onClick={() => submitChoice(option)}
                 disabled={disabled || answered}
-                onClick={() => handleAnswer(opt)}
-                className={`w-full text-left px-4 py-2.5 rounded-xl border border-white/10 text-sm font-mono transition-all ${bg} ${
-                  answered ? 'cursor-default' : 'cursor-pointer'
-                }`}
               >
-                {opt}
+                <span className="option-key">
+                  {String.fromCharCode(65 + i)}
+                </span>
+                <span>{option}</span>
+                {answered && isAnswer && <Icon name="check" size={16} />}
+                {answered && isSelected && !isAnswer && (
+                  <Icon name="x" size={16} />
+                )}
               </button>
             );
           })}
         </div>
-      )}
-
-      {(question.type === 'fill-blank' || question.type === 'code-output') && (
-        <div className="flex gap-2">
+      ) : (
+        <div className="quiz-input-row">
+          <label className="sr-only" htmlFor={inputId}>
+            {question.type === "code-output"
+              ? "Type the expected output"
+              : "Type your answer"}
+          </label>
           <input
+            id={inputId}
             type="text"
+            className="input"
             value={textInput}
             onChange={(e) => setTextInput(e.target.value)}
             disabled={disabled || answered}
-            onKeyDown={(e) => e.key === 'Enter' && handleConfirmText()}
+            onKeyDown={(e) => {
+              if (e.key === "Enter") submitText();
+            }}
             placeholder={
-              question.type === 'code-output' ? 'Type expected output...' : 'Type your answer...'
+              question.type === "code-output"
+                ? "Type the expected output…"
+                : "Type your answer…"
             }
-            className="flex-1 bg-white/5 border border-white/10 rounded-lg px-4 py-2 text-white font-mono text-sm outline-none focus:border-[#00ff9c]/50 transition-colors"
           />
           <button
-            onClick={handleConfirmText}
+            type="button"
+            className="btn btn-primary"
+            onClick={submitText}
             disabled={disabled || answered || !textInput.trim()}
-            className="px-4 py-2 rounded-lg bg-[#00ff9c]/20 text-[#00ff9c] font-mono text-sm border border-[#00ff9c]/30 hover:bg-[#00ff9c]/30 transition-colors disabled:opacity-30"
           >
             Check
           </button>
@@ -171,16 +137,21 @@ export default function QuizQuestion({
 
       {answered && (
         <div
-          className={`p-3 rounded-xl text-sm font-mono ${
-            isCorrect()
-              ? 'bg-[#00ff9c]/10 text-[#00ff9c] border border-[#00ff9c]/30'
-              : 'bg-red-500/10 text-red-400 border border-red-500/30'
-          }`}
+          className={`quiz-feedback ${wasCorrect ? "is-correct" : "is-wrong"}`}
+          role="status"
         >
-          <p className="font-bold mb-1">{isCorrect() ? 'Correct!' : 'Not quite.'}</p>
-          <p className="text-white/60">{question.explanation}</p>
+          <p className="feedback-title">
+            <Icon name={wasCorrect ? "check" : "x"} size={16} />
+            {wasCorrect ? "Correct!" : "Not quite."}
+          </p>
+          {!wasCorrect && (
+            <p className="feedback-body">
+              Correct answer: <code>{question.answer}</code>
+            </p>
+          )}
+          <p className="feedback-body">{question.explanation}</p>
         </div>
       )}
-    </GlassCard>
+    </section>
   );
 }

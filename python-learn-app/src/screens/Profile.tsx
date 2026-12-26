@@ -1,36 +1,55 @@
-import { motion } from 'framer-motion';
-import { useNavigate } from 'react-router-dom';
-import { useAppStore } from '../store/appStore';
-import { CHAPTERS, BADGES } from '../data/chapters';
-import MatrixBg from '../components/MatrixBg';
-import GlassCard from '../components/GlassCard';
-import ProgressBar from '../components/ProgressBar';
-import { generateCertificate, downloadCertificate } from '../utils/certificate';
+import { Link } from "react-router-dom";
+import { useAppStore } from "../store/appStore";
+import {
+  CHAPTERS,
+  BADGES,
+  getChapterProgressPercent,
+  getLevelProgress,
+} from "../data/chapters";
+import PageHeader from "../components/PageHeader";
+import Icon from "../components/Icon";
+import type { IconName } from "../components/Icon";
+import ProgressBar from "../components/ProgressBar";
+import { generateCertificate, downloadCertificate } from "../utils/certificate";
+import { getDateKey } from "../utils/date";
 
-const pageVariants = {
-  initial: { opacity: 0, y: 24 },
-  animate: { opacity: 1, y: 0 },
-  exit: { opacity: 0, y: -24 },
-};
-
-const mockXpGrowth = [120, 95, 180, 150, 210, 85, 200];
+const WEEKDAY_LABELS = ["S", "M", "T", "W", "T", "F", "S"];
 
 export function Profile() {
-  const navigate = useNavigate();
   const { progress, bossLevel } = useAppStore();
+  const level = getLevelProgress(progress.totalXP);
 
-  const maxBar = Math.max(...mockXpGrowth, 1);
-  const allChaptersDone = CHAPTERS.every((ch) => progress.completedChapters.includes(ch.id));
-  const bossDone = bossLevel.currentBossLevel > 10;
+  const allChaptersDone = CHAPTERS.every((ch) =>
+    progress.completedChapters.includes(ch.id),
+  );
+  const bossDone = bossLevel.defeated;
 
-  const earnedBadges = BADGES.filter((b) => progress.badges.includes(b.id));
+  const today = new Date();
+  const xpDays = Array.from({ length: 7 }, (_, i) => {
+    const d = new Date(today);
+    d.setDate(d.getDate() - (6 - i));
+    const key = getDateKey(d);
+    return {
+      key,
+      label: WEEKDAY_LABELS[d.getDay()],
+      value: progress.xpHistory[key] ?? 0,
+    };
+  });
+  const maxBar = Math.max(...xpDays.map((d) => d.value), 1);
+  const weekTotal = xpDays.reduce((sum, d) => sum + d.value, 0);
 
-  const streakDays = 30;
-  const activeDays = Math.min(progress.streak, streakDays);
+  const calendarDays = Array.from({ length: 28 }, (_, i) => {
+    const d = new Date(today);
+    d.setDate(d.getDate() - (27 - i));
+    const key = getDateKey(d);
+    const active =
+      (progress.xpHistory[key] ?? 0) > 0 || progress.lastActiveDate === key;
+    return { key, active };
+  });
 
-  const handleCert = (type: 'core' | 'boss') => {
+  const handleCert = (type: "core" | "boss") => {
     const canvas = generateCertificate({
-      name: 'Player',
+      name: "Player",
       type,
       totalXP: progress.totalXP,
       date: new Date().toLocaleDateString(),
@@ -39,258 +58,240 @@ export function Profile() {
   };
 
   return (
-    <motion.div
-      variants={pageVariants}
-      initial="initial"
-      animate="animate"
-      exit="exit"
-      transition={{ duration: 0.3 }}
-      style={{
-        minHeight: '100vh',
-        backgroundColor: '#0a0e14',
-        padding: '24px 16px 100px',
-        position: 'relative',
-        fontFamily: "'Fira Code', monospace",
-      }}
-    >
-      <MatrixBg opacity={0.03} />
+    <div className="page">
+      <PageHeader
+        eyebrow="Your journey"
+        title="Profile"
+        subtitle="Your level, streak, badges and chapter mastery — all stored on this device."
+      />
 
-      <h1
-        style={{
-          fontSize: 24,
-          fontWeight: 700,
-          color: '#00ff9c',
-          textShadow: '0 0 20px #00ff9c66',
-          marginBottom: 16,
-        }}
-      >
-        👤 Profile
-      </h1>
+      <div className="profile-stack">
+        <section className="card profile-hero">
+          <div className="profile-avatar">{level.level}</div>
+          <div className="profile-hero-body">
+            <p className="profile-hero-title">Level {level.level} Pythonista</p>
+            <ProgressBar
+              value={level.current}
+              max={level.required}
+              label={`${level.current}/${level.required} XP to next level`}
+            />
+            <p className="profile-hero-meta">
+              {progress.totalXP} total XP · {progress.completedChapters.length}/
+              {CHAPTERS.length} chapters completed
+            </p>
+          </div>
+        </section>
 
-      <GlassCard style={{ marginBottom: 16 }} glowColor="#00ff9c">
-        <div style={{ display: 'flex', alignItems: 'center', gap: 16 }}>
+        <div className="stats-grid">
+          <div className="card stat-card">
+            <p className="stat-label">
+              <Icon name="bolt" size={13} />
+              Level
+            </p>
+            <p className="stat-value tone-accent">{level.level}</p>
+            <p className="stat-sub">{progress.totalXP} total XP</p>
+          </div>
+          <div className="card stat-card">
+            <p className="stat-label">
+              <Icon name="flame" size={13} />
+              Streak
+            </p>
+            <p className="stat-value tone-gold">{progress.streak}</p>
+            <p className="stat-sub">
+              {progress.streak === 1 ? "day in a row" : "days in a row"}
+            </p>
+          </div>
+          <div className="card stat-card">
+            <p className="stat-label">
+              <Icon name="check" size={13} />
+              Challenges solved
+            </p>
+            <p className="stat-value tone-cyan">
+              {Object.values(progress.chapterProgress).reduce(
+                (sum, cp) => sum + cp.challengesCompleted.length,
+                0,
+              )}
+            </p>
+            <p className="stat-sub">across all chapters</p>
+          </div>
+          <div className="card stat-card">
+            <p className="stat-label">
+              <Icon name="award" size={13} />
+              Badges
+            </p>
+            <p className="stat-value">
+              {progress.badges.length}/{BADGES.length}
+            </p>
+            <p className="stat-sub">unlocked</p>
+          </div>
+        </div>
+
+        <section className="card">
+          <div className="section-head">
+            <h2 className="section-title">XP growth · last 7 days</h2>
+            <span className="section-note">{weekTotal} XP this week</span>
+          </div>
           <div
-            style={{
-              width: 56,
-              height: 56,
-              borderRadius: 28,
-              border: '2px solid #00ff9c',
-              display: 'flex',
-              alignItems: 'center',
-              justifyContent: 'center',
-              fontSize: 24,
-              fontWeight: 700,
-              color: '#00ff9c',
-              backgroundColor: '#00ff9c18',
-              flexShrink: 0,
-            }}
+            className="chart"
+            role="img"
+            aria-label={`XP earned over the last 7 days: ${weekTotal} XP total`}
           >
-            {progress.level}
+            {xpDays.map((d) => (
+              <div className="chart-col" key={d.key}>
+                <div className="chart-bar-wrap">
+                  <div
+                    className={`chart-bar${d.value === 0 ? " is-zero" : ""}`}
+                    style={{ height: `${(d.value / maxBar) * 100}%` }}
+                  />
+                </div>
+                <span className="chart-value">
+                  {d.value > 0 ? d.value : ""}
+                </span>
+                <span className="chart-label">{d.label}</span>
+              </div>
+            ))}
           </div>
-          <div style={{ flex: 1 }}>
-            <p style={{ fontSize: 14, color: '#ffffff', fontWeight: 600 }}>
-              Level {progress.level} Pythonista
+          {weekTotal === 0 && (
+            <p className="chart-empty">
+              No XP earned in the last 7 days yet. Finish a lesson or challenge
+              to start the chart.
             </p>
-            <ProgressBar value={progress.totalXP} max={progress.level * 500} thin />
-            <p style={{ fontSize: 11, color: '#ffffff66', marginTop: 4 }}>
-              {progress.totalXP} / {progress.level * 500} XP to next level
-            </p>
-          </div>
-        </div>
-      </GlassCard>
+          )}
+        </section>
 
-      <div style={{ display: 'flex', gap: 12, marginBottom: 16 }}>
-        <GlassCard style={{ flex: 1 }} glowColor="#39d6ff">
-          <p style={{ fontSize: 11, color: '#ffffff66', marginBottom: 4 }}>Code Runs</p>
-          <p style={{ fontSize: 24, fontWeight: 700, color: '#39d6ff' }}>
-            {progress.lastResults.length}
+        <section className="card">
+          <div className="section-head">
+            <h2 className="section-title">Badges</h2>
+            <span className="section-note">
+              {progress.badges.length} earned
+            </span>
+          </div>
+          <div className="badge-grid">
+            {BADGES.map((badge) => {
+              const earned = progress.badges.includes(badge.id);
+              return (
+                <div
+                  key={badge.id}
+                  className={`badge-item${earned ? " is-earned" : ""}`}
+                  title={badge.description}
+                >
+                  <Icon
+                    name={(earned ? badge.icon : "lock") as IconName}
+                    size={20}
+                  />
+                  <span className="badge-name">{badge.name}</span>
+                  <span className="badge-state">
+                    {earned ? "Earned" : "Locked"}
+                  </span>
+                </div>
+              );
+            })}
+          </div>
+        </section>
+
+        <section className="card">
+          <div className="section-head">
+            <h2 className="section-title">Chapter mastery</h2>
+            <span className="section-note">Tap a chapter to continue</span>
+          </div>
+          <div className="mastery-grid">
+            {CHAPTERS.map((ch) => {
+              const done = progress.completedChapters.includes(ch.id);
+              const pct = getChapterProgressPercent(
+                progress.chapterProgress[ch.id],
+              );
+              const cls = done ? " is-complete" : pct > 0 ? " is-progress" : "";
+              return (
+                <Link
+                  key={ch.id}
+                  to={`/chapter/${ch.id}`}
+                  className={`mastery-tile${cls}`}
+                  title={`${ch.title} — ${pct}%`}
+                >
+                  {done ? (
+                    <Icon name="check" size={14} />
+                  ) : pct > 0 ? (
+                    `${pct}%`
+                  ) : (
+                    ch.index + 1
+                  )}
+                  <small>Ch {ch.index + 1}</small>
+                </Link>
+              );
+            })}
+          </div>
+        </section>
+
+        <section className="card">
+          <div className="section-head">
+            <h2 className="section-title">Activity · last 4 weeks</h2>
+            <span className="section-note">{progress.streak} day streak</span>
+          </div>
+          <div
+            className="calendar-grid"
+            aria-label="Activity over the last 28 days"
+          >
+            {calendarDays.map((d) => (
+              <span
+                key={d.key}
+                className={`calendar-cell${d.active ? " is-active" : ""}`}
+                title={`${d.key}${d.active ? " — active" : ""}`}
+              />
+            ))}
+          </div>
+          <p className="calendar-legend">
+            <span className="legend-dot" />
+            Active day (earned XP or opened the app)
           </p>
-        </GlassCard>
-        <GlassCard style={{ flex: 1 }} glowColor="#ffd700">
-          <p style={{ fontSize: 11, color: '#ffffff66', marginBottom: 4 }}>Streak</p>
-          <p style={{ fontSize: 24, fontWeight: 700, color: '#ffd700' }}>{progress.streak}🔥</p>
-        </GlassCard>
-      </div>
+        </section>
 
-      <GlassCard style={{ marginBottom: 16 }} glowColor="#ffd700">
-        <p style={{ fontSize: 12, color: '#ffffff88', marginBottom: 12 }}>XP Growth (Last 7 Days)</p>
-        <div style={{ display: 'flex', alignItems: 'flex-end', gap: 6, height: 80 }}>
-          {mockXpGrowth.map((val, i) => (
-            <div key={i} style={{ flex: 1, display: 'flex', flexDirection: 'column', alignItems: 'center' }}>
-              <motion.div
-                initial={{ height: 0 }}
-                animate={{ height: `${(val / maxBar) * 100}%` }}
-                transition={{ duration: 0.5, delay: i * 0.08 }}
-                style={{
-                  width: '100%',
-                  borderRadius: '4px 4px 0 0',
-                  background: 'linear-gradient(180deg, #00ff9c, #39d6ff)',
-                  minHeight: 4,
-                }}
-              />
-              <p style={{ fontSize: 9, color: '#ffffff55', marginTop: 4 }}>
-                {['M', 'T', 'W', 'T', 'F', 'S', 'S'][i]}
-              </p>
-            </div>
-          ))}
-        </div>
-      </GlassCard>
-
-      <GlassCard style={{ marginBottom: 16 }} glowColor="#a855f7">
-        <p style={{ fontSize: 12, color: '#ffffff88', marginBottom: 12 }}>Badges</p>
-        <div style={{ display: 'grid', gridTemplateColumns: 'repeat(4, 1fr)', gap: 10 }}>
-          {BADGES.map((b) => {
-            const earned = earnedBadges.some((eb) => eb.id === b.id);
-            return (
-              <div
-                key={b.id}
-                style={{
-                  textAlign: 'center',
-                  padding: '8px 4px',
-                  borderRadius: 10,
-                  backgroundColor: earned ? '#a855f718' : '#ffffff08',
-                  border: '1px solid',
-                  borderColor: earned ? '#a855f744' : '#ffffff11',
-                  opacity: earned ? 1 : 0.35,
-                }}
-              >
-                <p style={{ fontSize: 20, marginBottom: 2 }}>
-                  {earned ? b.icon : '🔒'}
-                </p>
-                <p
-                  style={{
-                    fontSize: 9,
-                    color: earned ? '#a855f7' : '#ffffff66',
-                    whiteSpace: 'nowrap',
-                    overflow: 'hidden',
-                    textOverflow: 'ellipsis',
-                  }}
-                >
-                  {b.name}
-                </p>
-              </div>
-            );
-          })}
-        </div>
-      </GlassCard>
-
-      <GlassCard style={{ marginBottom: 16 }} glowColor="#39d6ff">
-        <p style={{ fontSize: 12, color: '#ffffff88', marginBottom: 12 }}>Chapter Mastery</p>
-        <div style={{ display: 'grid', gridTemplateColumns: 'repeat(6, 1fr)', gap: 8 }}>
-          {CHAPTERS.map((ch) => {
-            const done = progress.completedChapters.includes(ch.id);
-            const cp = progress.chapterProgress[ch.id];
-            const pct = cp
-              ? [cp.theoryDone, cp.challengesCompleted.length > 0, (cp.quizScore ?? 0) > 3, cp.funTaskDone]
-                  .filter(Boolean).length * 25
-              : 0;
-            return (
-              <div
-                key={ch.id}
-                style={{
-                  textAlign: 'center',
-                  padding: 6,
-                  borderRadius: 8,
-                  backgroundColor: done ? '#00ff9c18' : '#ffffff08',
-                  border: '1px solid',
-                  borderColor: done ? '#00ff9c44' : '#ffffff11',
-                }}
-              >
-                <p
-                  style={{
-                    fontSize: 13,
-                    fontWeight: 700,
-                    color: done ? '#00ff9c' : '#ffffff44',
-                  }}
-                >
-                  {done ? '✓' : pct > 0 ? `${pct}%` : ch.index + 1}
-                </p>
-              </div>
-            );
-          })}
-        </div>
-      </GlassCard>
-
-      <GlassCard style={{ marginBottom: 16 }} glowColor="#ffd700">
-        <p style={{ fontSize: 12, color: '#ffffff88', marginBottom: 12 }}>Streak Calendar</p>
-        <div style={{ display: 'grid', gridTemplateColumns: 'repeat(7, 1fr)', gap: 4 }}>
-          {Array.from({ length: streakDays }, (_, i) => {
-            const isActive = i < activeDays;
-            return (
-              <div
-                key={i}
-                style={{
-                  aspectRatio: '1',
-                  borderRadius: 4,
-                  backgroundColor: isActive ? '#00ff9c' : '#ffffff11',
-                  boxShadow: isActive ? '0 0 6px #00ff9c' : 'none',
-                }}
-              />
-            );
-          })}
-        </div>
-      </GlassCard>
-
-      {bossLevel.unlocked && (
-        <GlassCard
-          onClick={() => navigate('/boss')}
-          hoverable
-          glowColor="#ff4444"
-          style={{ marginBottom: 16, cursor: 'pointer' }}
-        >
-          <div style={{ display: 'flex', alignItems: 'center', gap: 12 }}>
-            <span style={{ fontSize: 24 }}>👾</span>
-            <div>
-              <p style={{ fontSize: 14, fontWeight: 600, color: '#ff4444' }}>Boss Project</p>
-              <p style={{ fontSize: 11, color: '#ffffff88' }}>
+        {bossLevel.unlocked && (
+          <Link to="/boss" className="card card-interactive link-card-row">
+            <span className="link-card-icon">
+              <Icon name="gamepad" size={20} />
+            </span>
+            <span>
+              <span className="link-card-title">Boss Project</span>
+              <span className="link-card-sub">
                 Level {bossLevel.currentBossLevel}/10
-              </p>
-            </div>
-          </div>
-        </GlassCard>
-      )}
+                {bossDone ? " · defeated" : " · in progress"}
+              </span>
+            </span>
+            <Icon name="chevronRight" size={17} className="push-right" />
+          </Link>
+        )}
 
-      <GlassCard style={{ marginBottom: 16 }} glowColor="#ffd700">
-        <p style={{ fontSize: 12, color: '#ffffff88', marginBottom: 12 }}>Certificates</p>
-        <div style={{ display: 'flex', gap: 10 }}>
-          <button
-            onClick={() => handleCert('core')}
-            disabled={!allChaptersDone}
-            style={{
-              flex: 1,
-              padding: '10px 0',
-              borderRadius: 10,
-              border: '1px solid',
-              borderColor: allChaptersDone ? '#00ff9c44' : '#ffffff22',
-              backgroundColor: allChaptersDone ? '#00ff9c18' : '#ffffff08',
-              color: allChaptersDone ? '#00ff9c' : '#ffffff44',
-              fontFamily: "'Fira Code', monospace",
-              fontSize: 11,
-              cursor: allChaptersDone ? 'pointer' : 'not-allowed',
-            }}
-          >
-            📜 Core Curriculum
-          </button>
-          <button
-            onClick={() => handleCert('boss')}
-            disabled={!bossDone}
-            style={{
-              flex: 1,
-              padding: '10px 0',
-              borderRadius: 10,
-              border: '1px solid',
-              borderColor: bossDone ? '#ff444444' : '#ffffff22',
-              backgroundColor: bossDone ? '#ff444418' : '#ffffff08',
-              color: bossDone ? '#ff4444' : '#ffffff44',
-              fontFamily: "'Fira Code', monospace",
-              fontSize: 11,
-              cursor: bossDone ? 'pointer' : 'not-allowed',
-            }}
-          >
-            👾 Boss Conqueror
-          </button>
-        </div>
-      </GlassCard>
-    </motion.div>
+        <section className="card">
+          <div className="section-head">
+            <h2 className="section-title">Certificates</h2>
+            <span className="section-note">Download as PNG</span>
+          </div>
+          <div className="cert-row">
+            <button
+              type="button"
+              className="btn btn-secondary"
+              onClick={() => handleCert("core")}
+              disabled={!allChaptersDone}
+            >
+              <Icon name="award" size={16} />
+              {allChaptersDone
+                ? "Core Curriculum certificate"
+                : "Core Curriculum (finish all chapters)"}
+            </button>
+            <button
+              type="button"
+              className="btn btn-secondary"
+              onClick={() => handleCert("boss")}
+              disabled={!bossDone}
+            >
+              <Icon name="trophy" size={16} />
+              {bossDone
+                ? "Boss Conqueror certificate"
+                : "Boss Conqueror (defeat the boss)"}
+            </button>
+          </div>
+        </section>
+      </div>
+    </div>
   );
 }

@@ -1,21 +1,21 @@
-import { useState, useEffect } from 'react';
-import { motion } from 'framer-motion';
-import { useNavigate } from 'react-router-dom';
-import MatrixBg from '../components/MatrixBg';
-import TerminalText from '../components/TerminalText';
+import { useEffect, useState } from "react";
+import { useNavigate } from "react-router-dom";
+import { CHAPTERS } from "../data/chapters";
+import Icon from "../components/Icon";
+import TerminalText from "../components/TerminalText";
 
 const bootLines = [
-  'Loading Python kernel...',
-  'Initializing modules...',
-  'Setting environment...',
-  'Ready.',
+  "Loading Python kernel…",
+  "Initializing My Python workspace…",
+  "Setting up quest chapters…",
+  "Ready.",
 ];
 
-const pageVariants = {
-  initial: { opacity: 0 },
-  animate: { opacity: 1 },
-  exit: { opacity: 0, y: -24 },
-};
+const totalLessons = CHAPTERS.reduce((sum, ch) => sum + ch.theory.length, 0);
+const totalChallenges = CHAPTERS.reduce(
+  (sum, ch) => sum + ch.challenges.length,
+  0,
+);
 
 export function Splash() {
   const navigate = useNavigate();
@@ -24,84 +24,87 @@ export function Splash() {
 
   useEffect(() => {
     if (step < bootLines.length - 1) {
-      const t = setTimeout(() => setStep((s) => s + 1), 700);
-      return () => clearTimeout(t);
-    } else if (step === bootLines.length - 1) {
-      const t = setTimeout(() => setDone(true), 600);
+      const t = setTimeout(() => setStep((s) => s + 1), 650);
       return () => clearTimeout(t);
     }
+    const t = setTimeout(() => setDone(true), 500);
+    return () => clearTimeout(t);
   }, [step]);
 
   useEffect(() => {
-    if (done) {
-      const t = setTimeout(() => navigate('/home', { replace: true }), 800);
-      return () => clearTimeout(t);
-    }
+    if (!done) return;
+    const t = setTimeout(() => navigate("/home", { replace: true }), 900);
+    return () => clearTimeout(t);
   }, [done, navigate]);
 
   return (
-    <motion.div
-      variants={pageVariants}
-      initial="initial"
-      animate="animate"
-      exit="exit"
-      transition={{ duration: 0.5 }}
-      style={{
-        minHeight: '100vh',
-        backgroundColor: '#0a0e14',
-        display: 'flex',
-        flexDirection: 'column',
-        alignItems: 'center',
-        justifyContent: 'center',
-        padding: 24,
-        position: 'relative',
-        overflow: 'hidden',
-      }}
-    >
-      <MatrixBg opacity={0.04} />
+    <div className="splash">
+      <div className="splash-inner">
+        <div className="splash-brand">
+          <span className="splash-mark">
+            <Icon name="code" size={28} strokeWidth={2.2} />
+          </span>
+          <div>
+            <p className="splash-eyebrow">Learn + code on Android</p>
+            <h1 className="splash-title">
+              Py<span>Quest</span>
+            </h1>
+          </div>
+        </div>
 
-      <h1
-        style={{
-          fontFamily: "'Fira Code', monospace",
-          fontSize: 48,
-          fontWeight: 700,
-          color: '#00ff9c',
-          textShadow: '0 0 40px #00ff9c, 0 0 80px #00ff9c44',
-          marginBottom: 48,
-          letterSpacing: 2,
-        }}
-      >
-        PyQuest
-      </h1>
+        <p className="splash-tagline">
+          A guided Python course and your own <strong>My Python</strong> coding
+          workspace — run real Python right in the browser, keep your snippets
+          on the device, and level up one chapter at a time.
+        </p>
 
-      <div
-        style={{
-          fontFamily: "'Fira Code', monospace",
-          fontSize: 14,
-          color: '#00ff9c',
-          maxWidth: 400,
-          width: '100%',
-        }}
-      >
-        {bootLines.slice(0, step + 1).map((line, i) => (
-          <div key={i} style={{ marginBottom: 8, minHeight: 22 }}>
-            {i < step ? (
-              <span style={{ color: '#39d6ff' }}>{line}</span>
-            ) : (
-              <TerminalText text={line} speed={25} />
+        <div className="terminal">
+          <div className="terminal-bar">
+            <span className="terminal-dots" aria-hidden="true">
+              <span />
+              <span />
+              <span />
+            </span>
+            <span className="terminal-title">pyquest — boot</span>
+          </div>
+          <div className="terminal-body">
+            {bootLines.slice(0, step + 1).map((line, i) => (
+              <div
+                key={line}
+                className={`terminal-line${i === step && !done ? " is-current" : ""}`}
+              >
+                <span className="terminal-prompt">$</span>
+                {i < step || done ? (
+                  <span>{line}</span>
+                ) : (
+                  <TerminalText text={line} speed={22} />
+                )}
+              </div>
+            ))}
+            {done && (
+              <div className="terminal-ready">
+                <Icon name="check" size={15} />
+                Ready — launching…
+              </div>
             )}
           </div>
-        ))}
-        {done && (
-          <motion.p
-            initial={{ opacity: 0 }}
-            animate={{ opacity: 1 }}
-            style={{ color: '#00ff9c', marginTop: 24, fontSize: 16 }}
+        </div>
+
+        <div className="splash-foot">
+          <p className="splash-hint">
+            {CHAPTERS.length} chapters · {totalLessons} lessons ·{" "}
+            {totalChallenges} challenges · My Python playground
+          </p>
+          <button
+            type="button"
+            className="btn btn-ghost"
+            onClick={() => navigate("/home", { replace: true })}
           >
-            ✓ System ready. Launching...
-          </motion.p>
-        )}
+            Skip intro
+            <Icon name="arrowRight" size={15} />
+          </button>
+        </div>
       </div>
-    </motion.div>
+    </div>
   );
 }

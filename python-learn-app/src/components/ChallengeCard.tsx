@@ -1,120 +1,197 @@
-import { useState } from 'react';
-import GlassCard from './GlassCard';
-import CodeEditor from './CodeEditor';
+import { useEffect, useRef, useState } from "react";
+import CodeEditor from "./CodeEditor";
+import Icon from "./Icon";
+import { playSuccessSound, vibrate } from "../utils/feedback";
 
-interface Challenge {
+export interface Challenge {
   prompt: string;
   starterCode: string;
   expectedOutput: string;
   hints: string[];
-  difficulty: 'easy' | 'medium' | 'hard';
+  difficulty: "easy" | "medium" | "hard";
 }
 
 interface ChallengeCardProps {
   challenge: Challenge;
   index: number;
-  onRun: (code: string) => void;
+  onRun: (code: string) => Promise<{ output: string; error: string | null }>;
   onComplete: () => void;
-  onSolution?: (code: string) => void;
+  completed?: boolean;
 }
 
-const diffColors = { easy: '#00ff9c', medium: '#ffd700', hard: '#ff4444' };
+function normalizeOutput(text: string): string {
+  return text.replace(/\r\n/g, "\n").trim();
+}
 
 export default function ChallengeCard({
   challenge,
   index,
   onRun,
   onComplete,
-  onSolution,
+  completed = false,
 }: ChallengeCardProps) {
   const [code, setCode] = useState(challenge.starterCode);
   const [hintIndex, setHintIndex] = useState(0);
   const [attempts, setAttempts] = useState(0);
-  const [showSolution, setShowSolution] = useState(false);
   const [output, setOutput] = useState<string | null>(null);
+  const [error, setError] = useState<string | null>(null);
+  const [running, setRunning] = useState(false);
+  const [done, setDone] = useState(completed);
+  const completedRef = useRef(completed);
 
-  const handleRun = () => {
+  useEffect(() => {
+    if (completed && !completedRef.current) {
+      completedRef.current = true;
+      setDone(true);
+    }
+  }, [completed]);
+
+  const markComplete = () => {
+    if (completedRef.current) return;
+    completedRef.current = true;
+    setDone(true);
+    playSuccessSound();
+    vibrate([12, 40, 18]);
+    onComplete();
+  };
+
+  const handleRun = async () => {
+    if (running || !code.trim()) return;
+    setRunning(true);
+    setError(null);
+    setOutput(null);
     setAttempts((a) => a + 1);
-    onRun(code);
+    try {
+      const result = await onRun(code);
+      setOutput(result.output);
+      setError(result.error);
+      const expected = normalizeOutput(challenge.expectedOutput);
+      if (
+        !result.error &&
+        expected.length > 0 &&
+        normalizeOutput(result.output) === expected
+      ) {
+        markComplete();
+      }
+    } catch (err) {
+      setError(err instanceof Error ? err.message : String(err));
+    } finally {
+      setRunning(false);
+    }
   };
 
   const handleReset = () => {
     setCode(challenge.starterCode);
     setOutput(null);
+    setError(null);
+    setAttempts(0);
+    setHintIndex(0);
   };
 
-  const handleShowSolution = () => {
-    if (attempts >= 2 && onSolution) {
-      setShowSolution(true);
-      onSolution(code);
-    }
-  };
+  const canMarkComplete = !done && attempts > 0 && error === null;
 
   return (
-    <GlassCard className="space-y-4">
-      <div className="flex items-center justify-between">
-        <span className="text-xs text-white/40 font-mono">Challenge #{index + 1}</span>
-        <span
-          className="text-xs font-mono px-2 py-0.5 rounded-full border"
-          style={{
-            color: diffColors[challenge.difficulty],
-            borderColor: diffColors[challenge.difficulty],
-          }}
-        >
-          {challenge.difficulty}
-        </span>
+    <section className="card challenge-card">
+      <div className="challenge-head">
+        <span className="challenge-index">Challenge #{index + 1}</span>
+        <div className="challenge-tags">
+          {done && (
+            <span className="tag tag-accent">
+              <Icon name="check" size={12} />
+              Completed
+            </span>
+          )}
+          <span className={`difficulty ${challenge.difficulty}`}>
+            {challenge.difficulty}
+          </span>
+        </div>
       </div>
 
-      <p className="text-white/90 font-mono text-sm leading-relaxed">{challenge.prompt}</p>
+      <p className="challenge-prompt">{challenge.prompt}</p>
 
-      <CodeEditor code={code} onChange={setCode} minHeight="150px" />
+      {challenge.expectedOutput && (
+        <div className="spec-box">
+          <p className="spec-label">Expected output</p>
+          <pre className="expected-output">{challenge.expectedOutput}</pre>
+        </div>
+      )}
 
-      <div className="flex flex-wrap gap-2">
+      <CodeEditor
+        code={code}
+        onChange={setCode}
+        minHeight="150px"
+        ariaLabel={`Challenge ${index + 1} code editor`}
+      />
+
+      <div className="challenge-actions">
         <button
+          type="button"
+          className="btn btn-primary"
           onClick={handleRun}
-          className="px-4 py-2 rounded-lg bg-[#00ff9c]/20 text-[#00ff9c] font-mono text-sm border border-[#00ff9c]/30 hover:bg-[#00ff9c]/30 transition-colors"
+          disabled={running || !code.trim()}
         >
-          ▶ Run
+          <Icon name={running ? "clock" : "play"} size={15} />
+          {running ? "Running…" : "Run code"}
         </button>
         <button
+          type="button"
+          className="btn btn-secondary"
           onClick={handleReset}
-          className="px-4 py-2 rounded-lg bg-white/5 text-white/60 font-mono text-sm border border-white/10 hover:bg-white/10 transition-colors"
         >
+          <Icon name="reset" size={15} />
           Reset
         </button>
         {challenge.hints.length > 0 && hintIndex < challenge.hints.length && (
           <button
-            onClick={() => setHintIndex((i) => Math.min(i + 1, challenge.hints.length))}
-            className="px-4 py-2 rounded-lg bg-[#39d6ff]/10 text-[#39d6ff] font-mono text-sm border border-[#39d6ff]/30 hover:bg-[#39d6ff]/20 transition-colors"
+            type="button"
+            className="btn btn-outline"
+            onClick={() =>
+              setHintIndex((i) => Math.min(i + 1, challenge.hints.length))
+            }
           >
+            <Icon name="bulb" size={15} />
             Hint ({hintIndex}/{challenge.hints.length})
           </button>
         )}
-        {attempts >= 2 && !showSolution && onSolution && (
+        {canMarkComplete && (
           <button
-            onClick={handleShowSolution}
-            className="px-4 py-2 rounded-lg bg-[#ffd700]/10 text-[#ffd700] font-mono text-sm border border-[#ffd700]/30 hover:bg-[#ffd700]/20 transition-colors"
+            type="button"
+            className="btn btn-secondary push-right"
+            onClick={markComplete}
           >
-            Show Solution
+            <Icon name="check" size={15} />
+            Mark complete
           </button>
         )}
       </div>
 
       {hintIndex > 0 && (
-        <div className="space-y-1">
-          {challenge.hints.slice(0, hintIndex).map((h, i) => (
-            <p key={i} className="text-[#39d6ff]/80 text-xs font-mono">
-              💡 Hint {i + 1}: {h}
-            </p>
+        <div className="hint-list">
+          {challenge.hints.slice(0, hintIndex).map((hint, i) => (
+            <div key={i} className="hint-box">
+              <Icon name="bulb" size={15} />
+              <p>
+                <strong>Hint {i + 1}:</strong> {hint}
+              </p>
+            </div>
           ))}
         </div>
       )}
 
-      {output !== null && (
-        <pre className="bg-black/40 rounded-lg p-3 text-sm font-mono text-white/70 overflow-x-auto">
-          {output}
-        </pre>
-      )}
-    </GlassCard>
+      <div aria-live="polite">
+        {error && (
+          <div className="output-block is-error" role="alert">
+            <p className="output-label">Error</p>
+            <pre>{error}</pre>
+          </div>
+        )}
+        {output !== null && (
+          <div className="output-block">
+            <p className="output-label">Output</p>
+            <pre>{output || "(no output)"}</pre>
+          </div>
+        )}
+      </div>
+    </section>
   );
 }

@@ -4,74 +4,81 @@ Five concrete starter tasks for PyQuest. App file paths are relative to `python-
 
 ---
 
-## 1. Show Python output in `ChallengeCard`
+## 1. Run code with Ctrl/Cmd + Enter
 
-**Why:** `ChallengeCard` has an output panel and an `onRun` prop, but the button result is ignored, so running a challenge in ChapterDetail or Practice does not display what Python printed.
+**Why:** The editor already supports keyboard shortcuts for undo/redo and brackets, but running code still needs a tap on the Run button. On a tablet or desktop that slows down the write → run loop.
 
-**Files:** `src/components/ChallengeCard.tsx`, `src/screens/ChapterDetail.tsx`, `src/screens/Practice.tsx`
+**Files:** `src/components/CodeEditor.tsx`, `src/screens/Playground.tsx`, `src/components/ChallengeCard.tsx`, `src/screens/Boss.tsx`
 
 **What to do:**
-- Change `onRun` to return `Promise<string | null>` (or the `{ output, error }` object from `runPythonCode`).
-- Make `handleRun` async, await the result, and store it in the existing `output` state.
-- Show a loading state while waiting; keep `Reset` clearing output.
 
-**Done when:** pressing Run in a chapter challenge or Practice shows the returned stdout/error, Reset clears it, and `npm run build` passes.
+- Add an optional `onRun?: () => void` prop to `CodeEditor` and bind `Mod-Enter` in the CodeMirror keymap (use `Prec.highest` so it wins over default bindings).
+- Pass `handleRun` from `Playground`, `ChallengeCard` and `Boss`.
+- Show a small shortcut hint on desktop only, for example `Ctrl/⌘ + Enter`, without crowding the mobile buttons.
+
+**Done when:** pressing `Ctrl+Enter` (or `Cmd+Enter` on macOS) runs the current code in My Python, chapter challenges and Boss Level, the button shows its running state, and `npm run build` passes.
 
 ---
 
-## 2. Replace the mock 7-day XP chart with real history
+## 2. Back up and restore My Python snippets
 
-**Why:** `Profile.tsx` renders a hard-coded `mockXpGrowth = [120, 95, 180, 150, 210, 85, 200]` array, so the chart never reflects what the learner did.
+**Why:** Saved snippets live only in `localStorage`, so clearing browser data or switching phones loses them.
 
-**Files:** `src/screens/Profile.tsx`, `src/store/appStore.ts`, `src/utils/db.ts`
+**Files:** `src/screens/Playground.tsx`
 
 **What to do:**
-- Add a small persisted `xpHistory: Record<string, number>` keyed by local date (`YYYY-MM-DD`), updated wherever XP is added.
-- Keep defaults backward-compatible for existing `localStorage` data.
-- Render the last 7 days in the chart; show empty/zero bars for new learners.
 
-**Done when:** earning XP updates today's bar, reloading keeps the history, and `mockXpGrowth` is gone.
+- Add Export JSON and Import JSON buttons to the Saved snippets card.
+- Export downloads `{ version: 1, snippets: [...] }` as `pyquest-snippets.json`.
+- Import reads a file with `<input type="file" accept="application/json">`, validates the shape and size, merges without duplicates, and shows an inline error for bad files instead of throwing.
+- Keep the existing 20-snippet cap and draft autosave working.
+
+**Done when:** exporting and re-importing on a fresh browser profile restores the snippets, malformed JSON shows a clear message, and `npm run build` passes.
 
 ---
 
-## 3. Fix level-relative XP progress bars
+## 3. Add a CI workflow that validates chapter data
 
-**Why:** `Home.tsx` and `Profile.tsx` use `progress.totalXP` against `progress.level * 500`. Level thresholds accumulate (level 1 needs 500 XP, level 2 needs 1,000 more, etc.), so the bar and "XP to next level" text are wrong after level 1.
+**Why:** GitHub Pages deploys on every push, but nothing checks that the build or the 24 chapter objects are valid before deploying.
 
-**Files:** `src/screens/Home.tsx`, `src/screens/Profile.tsx`, `src/utils/chapters.ts` / `src/data/chapters.ts`
+**Files:** new `.github/workflows/ci.yml`, `package.json`, `src/data/chapters.ts`
 
 **What to do:**
-- Derive XP earned inside the current level from `getLevelFromXP` / `getXPThreshold` / `getXPToNextLevel` instead of multiplying raw total XP.
-- Use the same calculation in both screens.
 
-**Done when:** at 600 total XP (level 2), the bar shows 100 / 1,000 toward level 3, and the screens agree at every level boundary.
+- Add a `validate` script that imports the chapter data (for example with `tsx` or a small Node test) and asserts: unique ids, consecutive indexes, non-empty theory/examples/challenges/quiz/funTask, valid quiz answer types, and that the badge list has unique ids.
+- Add a GitHub Actions workflow triggered on `pull_request` and `push` that runs `npm ci`, `npm run build` in `python-learn-app/`, and the validation script.
+- Keep the existing Pages deploy workflow unchanged.
+
+**Done when:** the workflow is green on a valid branch and fails when a deliberately broken chapter fixture is introduced.
 
 ---
 
-## 4. Make Sound & Haptics settings functional
+## 4. Add an error boundary so a screen crash never blanks the app
 
-**Why:** Settings exposes `soundEnabled` and `hapticsEnabled` toggles, and the store persists them, but nothing in the app reads them.
+**Why:** A runtime error in one screen currently unmounts the whole React tree and leaves a blank page with no way back.
 
-**Files:** `src/screens/Settings.tsx`, `src/store/appStore.ts`, `src/components/ChallengeCard.tsx`, `src/screens/ChapterDetail.tsx`
+**Files:** `src/App.tsx`, `src/components/Shell.tsx`
 
 **What to do:**
-- Add a tiny feedback helper (for example `src/utils/feedback.ts`) that checks the store flags.
-- Play a short Web Audio beep on correct answers and call Capacitor Haptics on supported devices; fail silently if audio/haptics are unavailable.
-- Keep both toggles off-switch immediate.
 
-**Done when:** turning a toggle off stops its effect, turning it on restores it, and no errors appear in a normal desktop browser.
+- Add a small class-based `ErrorBoundary` component with a reset button and a link back to Home.
+- Wrap `<Outlet />` inside `Shell.tsx` (and the splash route in `App.tsx`) so one broken screen shows a friendly card instead of a blank page.
+- Make sure the fallback uses existing design-system classes such as `.card`, `.empty-state` and `.btn`.
+
+**Done when:** throwing inside a screen shows the fallback with working recovery buttons, navigation to other tabs still works, and `npm run build` passes.
 
 ---
 
-## 5. Add accessible names and focus states to navigation controls
+## 5. Add tests for XP, levels, chapter progress and streaks
 
-**Why:** The bottom navigation mixes emoji and text, and the chapter back button is an unlabeled `←` button, which makes screen-reader and keyboard use harder.
+**Why:** Level thresholds, chapter completion and streaks drive most of the rewards in the app, but none of that logic has automated tests.
 
-**Files:** `src/components/BottomNav.tsx`, `src/screens/ChapterDetail.tsx`
+**Files:** `src/data/chapters.ts`, `src/store/appStore.ts`, `package.json`
 
 **What to do:**
-- Add `aria-label`s to `NavLink`s (for example "Home", "Chapters") and mark decorative emoji with `aria-hidden="true"`.
-- Add `aria-label="Back to chapters"` to the ChapterDetail back button.
-- Add a clear `:focus-visible` outline for both controls, and ensure tap targets stay at least 44px tall where practical.
 
-**Done when:** tabbing through the app shows visible focus rings, screen readers announce plain labels without emoji, and `npm run build` passes.
+- Add a lightweight test runner (Vitest or Node's built-in test runner) with a `test` script.
+- Cover `getLevelFromXP` / `getLevelProgress` at level boundaries, `getChapterProgressPercent` / `isChapterComplete`, `isChapterUnlocked` in sequential and free-roam modes, and the streak update logic (`same day`, `next day`, `gap`).
+- Refactor only if needed to make the pure helpers testable without a DOM.
+
+**Done when:** `npm test` runs the suite locally and in CI, all cases pass, and `npm run build` is unaffected.

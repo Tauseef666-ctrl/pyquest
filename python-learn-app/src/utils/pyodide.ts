@@ -7,9 +7,11 @@ export async function loadPyodide(): Promise<void> {
 
   loadPromise = (async () => {
     try {
-      await loadScript('https://cdn.jsdelivr.net/pyodide/v0.26.2/full/pyodide.js');
+      await loadScript(
+        "https://cdn.jsdelivr.net/pyodide/v0.26.2/full/pyodide.js",
+      );
       pyodideInstance = await (globalThis as any).loadPyodide({
-        indexURL: 'https://cdn.jsdelivr.net/pyodide/v0.26.2/full/',
+        indexURL: "https://cdn.jsdelivr.net/pyodide/v0.26.2/full/",
       });
     } catch (err) {
       loadPromise = null;
@@ -26,7 +28,7 @@ function loadScript(src: string): Promise<void> {
       resolve();
       return;
     }
-    const script = document.createElement('script');
+    const script = document.createElement("script");
     script.src = src;
     script.onload = () => resolve();
     script.onerror = () => reject(new Error(`Failed to load script: ${src}`));
@@ -38,9 +40,24 @@ export function isReady(): boolean {
   return pyodideInstance !== null;
 }
 
-export async function runPythonCode(code: string): Promise<{ output: string; error: string | null }> {
+export async function runPythonCode(
+  code: string,
+): Promise<{ output: string; error: string | null }> {
   if (!pyodideInstance) {
-    return { output: '', error: 'Pyodide not loaded. Call loadPyodide() first.' };
+    try {
+      await loadPyodide();
+    } catch (err: any) {
+      return {
+        output: "",
+        error: `Could not load Python runtime. Check your connection and try again. (${err?.message || String(err)})`,
+      };
+    }
+  }
+  if (!pyodideInstance) {
+    return {
+      output: "",
+      error: "Pyodide not loaded. Call loadPyodide() first.",
+    };
   }
 
   try {
@@ -63,10 +80,10 @@ sys.stdout = sys.__stdout__
 sys.stderr = sys.__stderr__
 (_output, _error)
 `);
-    const output: string = result.get(0) || '';
+    const output: string = result.get(0) || "";
     const error: string | null = result.get(1) || null;
     return { output, error };
   } catch (err: any) {
-    return { output: '', error: err?.message || String(err) };
+    return { output: "", error: err?.message || String(err) };
   }
 }

@@ -1,5 +1,4 @@
-import type { CSSProperties } from 'react';
-import { motion } from 'framer-motion';
+import type { CSSProperties } from "react";
 
 interface ProgressBarProps {
   value: number;
@@ -20,31 +19,38 @@ export default function ProgressBar({
   thick,
   style,
 }: ProgressBarProps) {
-  const pct = Math.min(Math.max((value / max) * 100, 0), 100);
-  const height = thick ? '16px' : thin ? '4px' : '10px';
+  const safeMax = max > 0 ? max : 1;
+  const clamped = Math.min(Math.max(value, 0), safeMax);
+  const pct = (clamped / safeMax) * 100;
+  const trackClass = [
+    "progress-track",
+    thin && "progress-thin",
+    thick && "progress-thick",
+  ]
+    .filter(Boolean)
+    .join(" ");
 
   return (
-    <div className="w-full" style={style}>
+    <div className="progress-group" style={style}>
       {label && (
-        <div className="flex justify-between text-xs text-white/60 mb-1 font-mono">
+        <div className="progress-meta">
           <span>{label}</span>
           <span>{Math.round(pct)}%</span>
         </div>
       )}
       <div
-        className="w-full rounded-full bg-white/5 overflow-hidden"
-        style={{ height }}
+        className={trackClass}
+        role="progressbar"
+        aria-label={label || "Progress"}
+        aria-valuemin={0}
+        aria-valuemax={Math.round(safeMax)}
+        aria-valuenow={Math.round(clamped)}
       >
-        <motion.div
-          className="h-full rounded-full"
-          initial={{ width: 0 }}
-          animate={{ width: `${pct}%` }}
-          transition={{ type: 'spring', stiffness: 60, damping: 15 }}
+        <div
+          className="progress-fill"
           style={{
-            background:
-              color ||
-              'linear-gradient(90deg, #00ff9c, #39d6ff)',
-            boxShadow: `0 0 12px ${color || '#00ff9c'}88`,
+            width: `${pct}%`,
+            ...(color ? { background: color } : null),
           }}
         />
       </div>

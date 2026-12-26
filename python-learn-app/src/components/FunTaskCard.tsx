@@ -1,5 +1,5 @@
-import GlassCard from './GlassCard';
-import CodeEditor from './CodeEditor';
+import CodeEditor from "./CodeEditor";
+import Icon from "./Icon";
 
 interface FunTask {
   title: string;
@@ -13,46 +13,64 @@ interface FunTask {
 interface FunTaskCardProps {
   funTask: FunTask;
   onStart?: () => void;
+  completed?: boolean;
 }
 
-export default function FunTaskCard({ funTask, onStart }: FunTaskCardProps) {
+export default function FunTaskCard({
+  funTask,
+  onStart,
+  completed = false,
+}: FunTaskCardProps) {
   return (
-    <GlassCard className="space-y-4">
-      <h3 className="text-[#00ff9c] font-mono text-lg font-bold">{funTask.title}</h3>
-      <p className="text-white/80 font-mono text-sm">{funTask.description}</p>
+    <section className="card lesson-card">
+      <div className="section-head">
+        <h2 className="lesson-title">{funTask.title}</h2>
+        {completed && (
+          <span className="tag tag-accent">
+            <Icon name="check" size={12} />
+            Completed
+          </span>
+        )}
+      </div>
+      <p className="example-desc">{funTask.description}</p>
 
-      <div className="space-y-2">
-        {funTask.instructions.map((inst, i) => (
-          <div
-            key={i}
-            className="flex items-start gap-3 text-sm font-mono text-white/70"
-          >
-            <span className="w-6 h-6 rounded-full bg-[#00ff9c]/20 text-[#00ff9c] flex items-center justify-center shrink-0 text-xs font-bold">
-              {i + 1}
-            </span>
-            <span className="pt-1">{inst}</span>
+      <div className="fun-list">
+        {funTask.instructions.map((instruction, i) => (
+          <div key={i} className="fun-step">
+            <span className="fun-step-num">{i + 1}</span>
+            <span>{instruction}</span>
           </div>
         ))}
       </div>
 
-      <CodeEditor code={funTask.starterCode} readOnly minHeight="100px" />
-
-      <div className="bg-white/5 rounded-lg p-3 border border-white/5">
-        <p className="text-xs text-white/40 font-mono mb-1">Expected behavior:</p>
-        <p className="text-white/70 font-mono text-sm">{funTask.expectedBehavior}</p>
+      <div className="example-code">
+        <CodeEditor
+          code={funTask.starterCode}
+          readOnly
+          minHeight="120px"
+          ariaLabel={`${funTask.title} starter code`}
+        />
       </div>
 
-      <div className="bg-[#39d6ff]/5 rounded-lg p-3 border border-[#39d6ff]/10">
-        <p className="text-xs text-[#39d6ff]/60 font-mono mb-1">💡 Hint</p>
-        <p className="text-[#39d6ff]/80 font-mono text-sm">{funTask.hint}</p>
+      <div className="spec-box">
+        <p className="spec-label">Expected behavior</p>
+        <p>{funTask.expectedBehavior}</p>
+      </div>
+
+      <div className="spec-box is-hint">
+        <p className="spec-label">Hint</p>
+        <p>{funTask.hint}</p>
       </div>
 
       <button
+        type="button"
+        className="btn btn-primary btn-block"
         onClick={onStart}
-        className="w-full px-4 py-3 rounded-xl bg-gradient-to-r from-[#00ff9c]/30 to-[#39d6ff]/30 text-white font-mono text-sm border border-white/10 hover:from-[#00ff9c]/40 hover:to-[#39d6ff]/40 transition-all"
+        disabled={completed || !onStart}
       >
-        🚀 Start Fun Task
+        <Icon name={completed ? "check" : "sparkles"} size={16} />
+        {completed ? "Fun Task Completed" : "Complete Fun Task"}
       </button>
-    </GlassCard>
+    </section>
   );
 }
