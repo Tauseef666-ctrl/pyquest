@@ -1,110 +1,82 @@
-import { useEffect, useState } from "react";
+import { useEffect } from "react";
+import { motion, useReducedMotion } from "framer-motion";
 import { useNavigate } from "react-router-dom";
-import { CHAPTERS } from "../data/chapters";
-import Icon from "../components/Icon";
-import TerminalText from "../components/TerminalText";
+import { LogoLockup } from "../components/Logo";
 
-const bootLines = [
-  "Loading Python kernel…",
-  "Initializing My Python workspace…",
-  "Setting up quest chapters…",
-  "Ready.",
-];
-
-const totalLessons = CHAPTERS.reduce((sum, ch) => sum + ch.theory.length, 0);
-const totalChallenges = CHAPTERS.reduce(
-  (sum, ch) => sum + ch.challenges.length,
-  0,
-);
-
-export function Splash() {
+export default function Splash() {
   const navigate = useNavigate();
-  const [step, setStep] = useState(0);
-  const [done, setDone] = useState(false);
+  const reduce = useReducedMotion();
 
   useEffect(() => {
-    if (step < bootLines.length - 1) {
-      const t = setTimeout(() => setStep((s) => s + 1), 650);
-      return () => clearTimeout(t);
-    }
-    const t = setTimeout(() => setDone(true), 500);
-    return () => clearTimeout(t);
-  }, [step]);
-
-  useEffect(() => {
-    if (!done) return;
-    const t = setTimeout(() => navigate("/home", { replace: true }), 900);
-    return () => clearTimeout(t);
-  }, [done, navigate]);
+    const timer = window.setTimeout(
+      () => {
+        navigate("/home", { replace: true });
+      },
+      reduce ? 350 : 1500,
+    );
+    return () => window.clearTimeout(timer);
+  }, [navigate, reduce]);
 
   return (
-    <div className="splash">
+    <div
+      className="splash-screen"
+      onClick={() => navigate("/home", { replace: true })}
+      role="button"
+      tabIndex={0}
+      aria-label="Continue to PyQuest"
+      onKeyDown={(e) => {
+        if (e.key === "Enter" || e.key === " ")
+          navigate("/home", { replace: true });
+      }}
+    >
+      <div className="splash-glow" aria-hidden="true" />
+      <div className="splash-grid" aria-hidden="true" />
       <div className="splash-inner">
-        <div className="splash-brand">
-          <span className="splash-mark">
-            <Icon name="code" size={28} strokeWidth={2.2} />
-          </span>
-          <div>
-            <p className="splash-eyebrow">Learn + code on Android</p>
-            <h1 className="splash-title">
-              Py<span>Quest</span>
-            </h1>
-          </div>
-        </div>
+        <motion.div
+          className="splash-logo"
+          initial={reduce ? false : { opacity: 0, scale: 0.82, y: 10 }}
+          animate={{ opacity: 1, scale: 1, y: 0 }}
+          transition={{ type: "spring", stiffness: 180, damping: 18 }}
+        >
+          <LogoLockup size={144} />
+        </motion.div>
+        <motion.h1
+          className="splash-title"
+          initial={reduce ? false : { opacity: 0, y: 14 }}
+          animate={{ opacity: 1, y: 0 }}
+          transition={{ delay: 0.25, duration: 0.45 }}
+        >
+          Learn Python by <span>questing</span>.
+        </motion.h1>
+        <motion.p
+          className="splash-tagline"
+          initial={reduce ? false : { opacity: 0 }}
+          animate={{ opacity: 1 }}
+          transition={{ delay: 0.45 }}
+        >
+          34 chapters · real Python in your pocket · fully offline
+        </motion.p>
 
-        <p className="splash-tagline">
-          A guided Python course and your own <strong>My Python</strong> coding
-          workspace — run real Python right in the browser, keep your snippets
-          on the device, and level up one chapter at a time.
-        </p>
+        <motion.div
+          className="splash-terminal"
+          initial={reduce ? false : { opacity: 0, y: 12 }}
+          animate={{ opacity: 1, y: 0 }}
+          transition={{ delay: 0.55 }}
+        >
+          <span className="terminal-prompt">$</span> python -m pyquest
+          <span className="terminal-cursor" aria-hidden="true" />
+        </motion.div>
 
-        <div className="terminal">
-          <div className="terminal-bar">
-            <span className="terminal-dots" aria-hidden="true">
-              <span />
-              <span />
-              <span />
-            </span>
-            <span className="terminal-title">pyquest — boot</span>
-          </div>
-          <div className="terminal-body">
-            {bootLines.slice(0, step + 1).map((line, i) => (
-              <div
-                key={line}
-                className={`terminal-line${i === step && !done ? " is-current" : ""}`}
-              >
-                <span className="terminal-prompt">$</span>
-                {i < step || done ? (
-                  <span>{line}</span>
-                ) : (
-                  <TerminalText text={line} speed={22} />
-                )}
-              </div>
-            ))}
-            {done && (
-              <div className="terminal-ready">
-                <Icon name="check" size={15} />
-                Ready — launching…
-              </div>
-            )}
-          </div>
+        <div className="splash-progress" aria-hidden="true">
+          <motion.span
+            initial={{ width: "0%" }}
+            animate={{ width: "100%" }}
+            transition={{ duration: reduce ? 0.3 : 1.35, ease: "easeInOut" }}
+          />
         </div>
-
-        <div className="splash-foot">
-          <p className="splash-hint">
-            {CHAPTERS.length} chapters · {totalLessons} lessons ·{" "}
-            {totalChallenges} challenges · My Python playground
-          </p>
-          <button
-            type="button"
-            className="btn btn-ghost"
-            onClick={() => navigate("/home", { replace: true })}
-          >
-            Skip intro
-            <Icon name="arrowRight" size={15} />
-          </button>
-        </div>
+        <span className="splash-skip">Tap anywhere to continue</span>
       </div>
+      <span className="splash-version">v2.0.0</span>
     </div>
   );
 }

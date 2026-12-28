@@ -1,261 +1,385 @@
-import { useEffect, useRef, useState } from "react";
-import { Link, useNavigate } from "react-router-dom";
-import { useAppStore } from "../store/appStore";
+import { Link } from "react-router-dom";
+import { motion, useReducedMotion } from "framer-motion";
 import {
   CHAPTERS,
-  getChapterProgressPercent,
+  MODULES,
+  chapterChecklist,
+  getCourseProgress,
   getLevelProgress,
+  getModuleChapters,
+  isChapterComplete,
+  normalizeChapterProgress,
+  nextIncompleteChapter,
 } from "../data/chapters";
-import { getDateKey } from "../utils/date";
-import PageHeader from "../components/PageHeader";
-import Icon from "../components/Icon";
-import ProgressBar from "../components/ProgressBar";
+import { BOSSES, isBossUnlocked } from "../data/bosses";
+import {
+  DAILY_QUESTS,
+  PRACTICE_CHALLENGES,
+  pickDailyChallenge,
+  questProgress,
+} from "../data/practice";
+import { flashcardDueCount, useAppStore, weekXP } from "../store/appStore";
+import { getDateKey, getWeekKey } from "../utils/date";
+import Icon, { type IconName } from "../components/Icon";
+import {
+  AnimatedNumber,
+  Button,
+  Card,
+  Pill,
+  ProgressBar,
+  RingProgress,
+  SectionHeader,
+  Stagger,
+  StaggerItem,
+} from "../components/ui";
 
-const KONAMI_SEQ = [
-  "ArrowUp",
-  "ArrowUp",
-  "ArrowDown",
-  "ArrowDown",
-  "ArrowLeft",
-  "ArrowRight",
-  "ArrowLeft",
-  "ArrowRight",
-  "b",
-  "a",
-];
+export default function Home() {
+  const progress = useAppStore((s) => s.progress);
+  const settings = useAppStore((s) => s.settings);
+  const claimWeeklyReward = useAppStore((s) => s.claimWeeklyReward);
+  const reduce = useReducedMotion();
 
-export function Home() {
-  const navigate = useNavigate();
-  const { progress, bossLevel, setEasterEggUnlocked, updateStreak } =
-    useAppStore();
-  const [showEasterNotif, setShowEasterNotif] = useState(false);
-  const seqRef = useRef<string[]>([]);
-
-  useEffect(() => {
-    updateStreak();
-  }, [updateStreak]);
-
-  useEffect(() => {
-    const handler = (e: KeyboardEvent) => {
-      seqRef.current = [...seqRef.current.slice(-9), e.key];
-      if (
-        seqRef.current.length === 10 &&
-        seqRef.current.every((k, i) => k === KONAMI_SEQ[i])
-      ) {
-        setEasterEggUnlocked();
-        setShowEasterNotif(true);
-        seqRef.current = [];
-        setTimeout(() => setShowEasterNotif(false), 4000);
-      }
-    };
-    window.addEventListener("keydown", handler);
-    return () => window.removeEventListener("keydown", handler);
-  }, [setEasterEggUnlocked]);
-
+  const today = getDateKey();
   const level = getLevelProgress(progress.totalXP);
-  const currentChapter =
-    CHAPTERS.find((c) => c.id === progress.currentChapter) || CHAPTERS[0];
-  const cp = progress.chapterProgress[currentChapter.id];
-  const chPct = getChapterProgressPercent(cp);
-  const dailyGoalDone = progress.lastActiveDate === getDateKey();
-  const doneCount = progress.completedChapters.length;
+  const coursePct = getCourseProgress(progress);
+  const nextChapter = nextIncompleteChapter(progress);
+  const nextCp = normalizeChapterProgress(progress.chapters[nextChapter.id]);
+  const nextChecklist = chapterChecklist(nextChapter, nextCp);
+  const hour = new Date().getHours();
+  const greeting =
+    hour < 12 ? "Good morning" : hour < 18 ? "Good afternoon" : "Good evening";
+
+  const week = weekXP(progress, today);
+  const weeklyGoal = settings.weeklyGoalXP;
+  const claimedThisWeek = progress.weeklyRewardWeek === getWeekKey();
+  const completedChapters = CHAPTERS.filter((c) =>
+    isChapterComplete(normalizeChapterProgress(progress.chapters[c.id])),
+  ).length;
+
+  const dailyItem = progress.dailyChallenge.itemId
+    ? PRACTICE_CHALLENGES.find((p) => p.id === progress.dailyChallenge.itemId)
+    : null;
+  const challenge = dailyItem ?? pickDailyChallenge(today);
+  const dailyDone =
+    progress.dailyChallenge.date === today && progress.dailyChallenge.done;
+
+  const dueCount = flashcardDueCount(progress);
+  const nextBoss =
+    BOSSES.find((b) => !progress.bosses[b.id]?.defeated) ??
+    BOSSES[BOSSES.length - 1];
+  const nextBossUnlocked = isBossUnlocked(nextBoss, progress);
+  const bossesDefeated = BOSSES.filter(
+    (b) => progress.bosses[b.id]?.defeated,
+  ).length;
 
   return (
-    <div className="page home-stack">
-      <PageHeader
-        eyebrow="PyQuest · learn + code"
-        title={`Welcome back, Level ${level.level} Pythonista`}
-        subtitle="Follow a guided chapter or open My Python to write and run your own code on the phone."
-        actions={
-          <Link to="/playground" className="btn btn-primary">
-            <Icon name="sparkles" size={16} />
-            Open My Python
-          </Link>
-        }
-      />
-
-      <div className="stats-grid">
-        <div className="card stat-card">
-          <p className="stat-label">
-            <Icon name="bolt" size={13} />
-            Level
-          </p>
-          <p className="stat-value tone-accent">{level.level}</p>
-          <ProgressBar value={level.current} max={level.required} thin />
-          <p className="stat-sub">
-            {level.current}/{level.required} XP to next level
-          </p>
-        </div>
-        <div className="card stat-card">
-          <p className="stat-label">
-            <Icon name="flame" size={13} />
-            Streak
-          </p>
-          <p className="stat-value tone-cyan">{progress.streak}</p>
-          <p className="stat-sub">
-            {progress.streak === 1 ? "day in a row" : "days in a row"}
-          </p>
-        </div>
-        <div className="card stat-card">
-          <p className="stat-label">
-            <Icon name="star" size={13} />
-            Total XP
-          </p>
-          <p className="stat-value tone-gold">{progress.totalXP}</p>
-          <p className="stat-sub">earned across quests</p>
-        </div>
-        <div className="card stat-card">
-          <p className="stat-label">
-            <Icon name="book" size={13} />
-            Chapters
-          </p>
-          <p className="stat-value">
-            {doneCount}/{CHAPTERS.length}
-          </p>
-          <p className="stat-sub">completed</p>
-        </div>
-      </div>
-
-      <div className="home-main">
-        <section className="card continue-card">
-          <div className="continue-head">
-            <div>
-              <p className="page-eyebrow">Continue learning</p>
-              <h2 className="continue-title">{currentChapter.title}</h2>
+    <div className="home-screen">
+      <Stagger className="home-hero-grid">
+        <StaggerItem>
+          <Card className="hero-card">
+            <div className="hero-top">
+              <div>
+                <span className="eyebrow">{greeting}</span>
+                <h1 className="hero-title">
+                  {settings.profileName || "Learner"}, ready for today&apos;s
+                  quest?
+                </h1>
+                <p className="hero-sub">
+                  {completedChapters} of {CHAPTERS.length} chapters complete ·{" "}
+                  {progress.streak}-day streak
+                </p>
+              </div>
+              <div className="hero-ring">
+                <RingProgress
+                  value={level.percent}
+                  size={96}
+                  stroke={8}
+                  ariaLabel={`Level ${level.level}, ${level.percent}% to next level`}
+                >
+                  <div className="hero-ring-text">
+                    <small>LV</small>
+                    <strong>{level.level}</strong>
+                  </div>
+                </RingProgress>
+              </div>
             </div>
-            <span className="chapter-pill">
-              Chapter {currentChapter.index + 1} · {chPct}%
-            </span>
-          </div>
-          <p className="continue-meta">
-            {currentChapter.theory.length} lessons ·{" "}
-            {currentChapter.challenges.length} challenges · +
-            {currentChapter.xpReward} XP
-          </p>
-          <ProgressBar value={chPct} max={100} label="Chapter progress" />
-          <div className="continue-actions">
-            <button
-              type="button"
-              className="btn btn-primary"
-              onClick={() => navigate(`/chapter/${currentChapter.id}`)}
-            >
-              <Icon name="play" size={15} />
-              Resume chapter
-            </button>
-            <Link to="/chapters" className="btn btn-secondary">
-              All chapters
-            </Link>
-          </div>
-        </section>
 
-        <section className="card daily-goal">
-          <div className="goal-row">
-            <span className="goal-icon">
-              <Icon name="target" size={20} />
-            </span>
-            <div>
-              <p className="goal-title">Daily goal</p>
-              <p className="goal-desc">
-                Complete 1 challenge or run code in My Python today.
+            <div className="hero-level-row">
+              <div>
+                <span className="hero-level-title">{level.title}</span>
+                <span className="hero-level-xp">
+                  <AnimatedNumber value={progress.totalXP} /> XP total ·{" "}
+                  {level.needed - level.intoLevel} XP to level {level.level + 1}
+                </span>
+              </div>
+              <Pill tone="yellow" icon="zap">
+                Lv {level.level}
+              </Pill>
+            </div>
+            <ProgressBar
+              value={level.intoLevel}
+              max={level.needed}
+              tone="yellow"
+            />
+
+            <div className="hero-cta-row">
+              <Link to={`/chapter/${nextChapter.id}`} className="hero-cta-main">
+                <Button icon="play" size="lg" variant="primary">
+                  {nextCp.theoryRead.length +
+                    nextCp.challengesDone.length +
+                    (nextCp.quizPassed ? 1 : 0) >
+                  0
+                    ? "Continue learning"
+                    : "Start learning"}
+                </Button>
+              </Link>
+              <div className="hero-next-info">
+                <span className="eyebrow">
+                  Next up · Chapter {nextChapter.index + 1}
+                </span>
+                <strong>{nextChapter.title}</strong>
+                <span className="hero-next-meta">
+                  {nextChecklist.percent}% complete
+                </span>
+              </div>
+            </div>
+            <div className="hero-progress-line">
+              <ProgressBar value={coursePct} max={100} height={6} />
+              <span>Course {coursePct}%</span>
+            </div>
+          </Card>
+        </StaggerItem>
+
+        <StaggerItem>
+          <div className="home-side-stack">
+            <Card className="daily-challenge-card">
+              <div className="card-head-row">
+                <div className="card-head-icon yellow">
+                  <Icon name="target" size={18} />
+                </div>
+                <div>
+                  <span className="eyebrow">Daily challenge</span>
+                  <h3>{challenge?.prompt.split(".")[0] ?? "Practice today"}</h3>
+                </div>
+              </div>
+              <p className="muted small">
+                {dailyDone
+                  ? "Solved today — come back tomorrow for a fresh challenge."
+                  : "Solve it once per day for +50 XP."}
               </p>
-            </div>
-          </div>
-          <span className={`goal-status${dailyGoalDone ? " is-done" : ""}`}>
-            <Icon name={dailyGoalDone ? "check" : "clock"} size={13} />
-            {dailyGoalDone ? "Done for today" : "Not done yet"}
-          </span>
-        </section>
-      </div>
+              <div className="card-foot-row">
+                <Pill
+                  tone={dailyDone ? "success" : "yellow"}
+                  icon={dailyDone ? "check" : "zap"}
+                >
+                  {dailyDone ? "Completed" : "+50 XP"}
+                </Pill>
+                <Link to="/practice?mode=daily" className="inline-link">
+                  {dailyDone ? "View challenge" : "Open challenge"}
+                  <Icon name="arrowRight" size={15} />
+                </Link>
+              </div>
+            </Card>
 
-      <section>
-        <div className="section-head">
-          <h2 className="section-title">Jump back in</h2>
-          <span className="section-note">Pick a mode that fits your mood</span>
-        </div>
-        <div className="quick-grid">
-          <Link to="/playground" className="card card-interactive quick-card">
-            <span className="quick-icon">
-              <Icon name="sparkles" size={19} />
-            </span>
-            <span className="quick-body">
-              <span className="quick-title">My Python</span>
-              <span className="quick-desc">
-                Write, run & save your own code
-              </span>
-            </span>
-            <Icon name="chevronRight" size={17} className="quick-arrow" />
-          </Link>
-          <Link to="/practice" className="card card-interactive quick-card">
-            <span className="quick-icon">
-              <Icon name="code" size={19} />
-            </span>
-            <span className="quick-body">
-              <span className="quick-title">Practice Arena</span>
-              <span className="quick-desc">
-                Random, timed, daily & white-hat drills
-              </span>
-            </span>
-            <Icon name="chevronRight" size={17} className="quick-arrow" />
-          </Link>
-          <Link to="/skilltree" className="card card-interactive quick-card">
-            <span className="quick-icon">
-              <Icon name="tree" size={19} />
-            </span>
-            <span className="quick-body">
-              <span className="quick-title">Skill Tree</span>
-              <span className="quick-desc">See every chapter at a glance</span>
-            </span>
-            <Icon name="chevronRight" size={17} className="quick-arrow" />
-          </Link>
-          {bossLevel.unlocked ? (
-            <Link to="/boss" className="card card-interactive quick-card">
-              <span className="quick-icon">
-                <Icon name="gamepad" size={19} />
-              </span>
-              <span className="quick-body">
-                <span className="quick-title">Boss Level</span>
-                <span className="quick-desc">
-                  Build a project · level {bossLevel.currentBossLevel}/10
+            <Card className="weekly-goal-card">
+              <div className="card-head-row">
+                <div className="card-head-icon">
+                  <Icon name="trending" size={18} />
+                </div>
+                <div className="grow">
+                  <span className="eyebrow">Weekly goal</span>
+                  <h3>
+                    {week} / {weeklyGoal} XP
+                  </h3>
+                </div>
+              </div>
+              <ProgressBar
+                value={Math.min(week, weeklyGoal)}
+                max={weeklyGoal}
+                tone={week >= weeklyGoal ? "success" : "accent"}
+              />
+              <div className="card-foot-row">
+                <span className="muted small">
+                  {claimedThisWeek
+                    ? "Weekly reward claimed."
+                    : week >= weeklyGoal
+                      ? "Goal reached — claim +100 XP!"
+                      : `${weeklyGoal - week} XP to go this week.`}
                 </span>
-              </span>
-              <Icon name="chevronRight" size={17} className="quick-arrow" />
-            </Link>
-          ) : (
-            <div className="card quick-card card-locked">
-              <span className="quick-icon">
-                <Icon name="lock" size={19} />
-              </span>
-              <span className="quick-body">
-                <span className="quick-title">Boss Level</span>
-                <span className="quick-desc">
-                  {doneCount >= 3
-                    ? "Unlock from a chapter checkpoint"
-                    : "Complete chapters to unlock"}
+                {!claimedThisWeek && (
+                  <Button
+                    size="sm"
+                    variant="yellow"
+                    icon="award"
+                    disabled={week < weeklyGoal}
+                    onClick={() => claimWeeklyReward()}
+                  >
+                    Claim
+                  </Button>
+                )}
+              </div>
+            </Card>
+          </div>
+        </StaggerItem>
+      </Stagger>
+
+      <section className="home-section">
+        <SectionHeader
+          title="Today's quests"
+          subtitle="Small daily wins that keep your streak alive"
+          icon="listChecks"
+        />
+        <div className="quest-grid">
+          {DAILY_QUESTS.map((quest, i) => {
+            const value = questProgress(quest, progress);
+            const done =
+              progress.daily.date === today &&
+              progress.daily.questsDone.includes(quest.id);
+            return (
+              <motion.div
+                key={quest.id}
+                className={`quest-card ${done ? "quest-done" : ""}`}
+                initial={reduce ? false : { opacity: 0, y: 14 }}
+                animate={{ opacity: 1, y: 0 }}
+                transition={{ delay: i * 0.06 }}
+              >
+                <span className="quest-icon">
+                  <Icon name={(quest.icon as IconName) ?? "target"} size={19} />
                 </span>
-              </span>
-            </div>
-          )}
+                <div className="quest-body">
+                  <div className="quest-top">
+                    <strong>{quest.label}</strong>
+                    <Pill
+                      tone={done ? "success" : "neutral"}
+                      icon={done ? "check" : "zap"}
+                    >
+                      {done ? "Done" : `+${quest.xp} XP`}
+                    </Pill>
+                  </div>
+                  <ProgressBar
+                    value={value}
+                    max={quest.target}
+                    height={6}
+                    tone={done ? "success" : "accent"}
+                  />
+                  <span className="quest-meta">
+                    {value} / {quest.target}
+                  </span>
+                </div>
+              </motion.div>
+            );
+          })}
         </div>
       </section>
 
-      {showEasterNotif && (
-        <div className="toast" role="status">
-          <button
-            type="button"
-            className="card toast-card"
-            style={{ width: "100%", textAlign: "left" }}
-            onClick={() => navigate("/chapter/easter-egg")}
-          >
-            <span className="toast-icon">
-              <Icon name="sparkles" size={18} />
-            </span>
-            <span>
-              <span className="toast-title">Secret chapter unlocked</span>
-              <span className="toast-text">Tap to begin the hidden quest</span>
-            </span>
-          </button>
-        </div>
-      )}
+      <div className="home-two-col">
+        <section>
+          <SectionHeader
+            title="Your modules"
+            subtitle="Six modules, 34 chapters, five bosses"
+            icon="layers"
+            action={
+              <Link to="/chapters" className="inline-link">
+                All chapters <Icon name="arrowRight" size={15} />
+              </Link>
+            }
+          />
+          <div className="module-mini-grid">
+            {MODULES.map((mod) => {
+              const chapters = getModuleChapters(mod.id);
+              const done = chapters.filter((c) =>
+                isChapterComplete(
+                  normalizeChapterProgress(progress.chapters[c.id]),
+                ),
+              ).length;
+              const pct = Math.round((done / chapters.length) * 100);
+              return (
+                <Link
+                  key={mod.id}
+                  to={`/chapters?module=${mod.id}`}
+                  className="module-mini-card"
+                >
+                  <div className="module-mini-top">
+                    <span className={`module-dot module-dot-${mod.id}`} />
+                    <span className="module-mini-pct">{pct}%</span>
+                  </div>
+                  <strong>{mod.title}</strong>
+                  <span className="muted small">
+                    {done}/{chapters.length} chapters
+                  </span>
+                  <ProgressBar value={done} max={chapters.length} height={5} />
+                  {mod.bossId && (
+                    <span className="module-mini-boss">
+                      <Icon name="sword" size={12} /> Boss checkpoint
+                    </span>
+                  )}
+                </Link>
+              );
+            })}
+          </div>
+        </section>
+
+        <section>
+          <SectionHeader
+            title="Quick tools"
+            subtitle="Keep momentum between chapters"
+            icon="rocket"
+          />
+          <div className="tool-tile-grid">
+            <Link to="/boss" className="tool-tile tool-boss">
+              <span className="tool-tile-icon">
+                <Icon name={(nextBoss.icon as IconName) || "sword"} size={22} />
+              </span>
+              <strong>{nextBoss.name}</strong>
+              <span className="muted small">
+                {nextBossUnlocked
+                  ? "Unlocked — challenge the boss"
+                  : `Complete ${nextBoss.moduleId.replace("-", " ")} chapters first`}
+              </span>
+              <Pill
+                tone={bossesDefeated > 0 ? "yellow" : "outline"}
+                icon="trophy"
+              >
+                {bossesDefeated}/{BOSSES.length} defeated
+              </Pill>
+            </Link>
+            <Link to="/study" className="tool-tile">
+              <span className="tool-tile-icon blue">
+                <Icon name="brain" size={22} />
+              </span>
+              <strong>Flashcards &amp; glossary</strong>
+              <span className="muted small">Spaced repetition review</span>
+              <Pill tone={dueCount > 0 ? "accent" : "success"} icon="repeat">
+                {dueCount} due today
+              </Pill>
+            </Link>
+            <Link to="/playground" className="tool-tile">
+              <span className="tool-tile-icon yellow">
+                <Icon name="terminal" size={22} />
+              </span>
+              <strong>My Python workspace</strong>
+              <span className="muted small">
+                Run real Python offline, save snippets
+              </span>
+              <Pill tone="outline" icon="code">
+                Ctrl + Enter to run
+              </Pill>
+            </Link>
+            <Link to="/skilltree" className="tool-tile">
+              <span className="tool-tile-icon violet">
+                <Icon name="tree" size={22} />
+              </span>
+              <strong>Skill tree</strong>
+              <span className="muted small">
+                See every unlock and boss gate
+              </span>
+              <Pill tone="outline" icon="map">
+                {completedChapters}/{CHAPTERS.length} complete
+              </Pill>
+            </Link>
+          </div>
+        </section>
+      </div>
     </div>
   );
 }

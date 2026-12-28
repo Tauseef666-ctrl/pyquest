@@ -30,6 +30,7 @@ jobs:
           cache-dependency-path: python-learn-app/package-lock.json
 
       - run: npm ci
+      - run: npm test
       - run: npm run build
         env:
           PYQUEST_BASE: /pyquest/

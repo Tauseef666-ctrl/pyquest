@@ -1,144 +1,58 @@
-import { useState } from "react";
-import { useNavigate } from "react-router-dom";
-import { useAppStore } from "../store/appStore";
-import { CHAPTERS, isChapterUnlocked } from "../data/chapters";
-import PageHeader from "../components/PageHeader";
-import Icon from "../components/Icon";
-import ProgressBar from "../components/ProgressBar";
+import { Link } from "react-router-dom";
 import SkillTreeMap from "../components/SkillTreeMap";
-import type { SkillNodeData } from "../components/SkillTreeMap";
+import Icon from "../components/Icon";
+import { Pill } from "../components/ui";
+import { useAppStore } from "../store/appStore";
+import {
+  CHAPTERS,
+  isChapterComplete,
+  normalizeChapterProgress,
+} from "../data/chapters";
 
-export function SkillTreeMapScreen() {
-  const navigate = useNavigate();
-  const { progress, settings } = useAppStore();
-  const [listView, setListView] = useState(false);
-
-  const nodes: SkillNodeData[] = CHAPTERS.map((ch) => {
-    const completed = progress.completedChapters.includes(ch.id);
-    const unlocked =
-      completed ||
-      isChapterUnlocked(
-        ch.index,
-        progress.completedChapters,
-        settings.freeRoam,
-      );
-    return {
-      id: ch.id,
-      title: ch.title,
-      state: completed ? "completed" : unlocked ? "current" : "locked",
-      unlocked,
-    };
-  });
-
-  const doneCount = progress.completedChapters.length;
-  const pct = Math.round((doneCount / CHAPTERS.length) * 100);
+export default function SkillTreeMapScreen() {
+  const progress = useAppStore((s) => s.progress);
+  const done = CHAPTERS.filter((c) =>
+    isChapterComplete(normalizeChapterProgress(progress.chapters[c.id])),
+  ).length;
 
   return (
-    <div className="page">
-      <PageHeader
-        eyebrow="Progress map"
-        title="Skill Tree"
-        subtitle={`${doneCount} of ${CHAPTERS.length} chapters complete. Green is done, cyan is open, grey is locked.`}
-        actions={
-          <div className="segmented" role="group" aria-label="Skill tree view">
-            <button
-              type="button"
-              aria-pressed={!listView}
-              onClick={() => setListView(false)}
-            >
-              Graph
-            </button>
-            <button
-              type="button"
-              aria-pressed={listView}
-              onClick={() => setListView(true)}
-            >
-              List
-            </button>
-          </div>
-        }
-      />
+    <div className="skilltree-screen">
+      <header className="page-head">
+        <div>
+          <span className="eyebrow">Progression</span>
+          <h1>Skill Tree</h1>
+          <p className="muted">
+            Every chapter node, boss gate and module boundary in one map.
+          </p>
+        </div>
+        <div className="page-head-stats">
+          <Pill tone="success" icon="check">
+            {done}/{CHAPTERS.length} complete
+          </Pill>
+        </div>
+      </header>
 
-      <div className="panel-stack">
-        <section className="card">
-          <div className="section-head">
-            <h2 className="section-title">Course progress</h2>
-            <span className="section-note">
-              {doneCount}/{CHAPTERS.length} · {pct}%
-            </span>
-          </div>
-          <ProgressBar value={doneCount} max={CHAPTERS.length} thick />
-        </section>
+      <div className="skill-legend">
+        <span>
+          <i className="legend-dot node-done" /> Complete
+        </span>
+        <span>
+          <i className="legend-dot node-open" /> Available
+        </span>
+        <span>
+          <i className="legend-dot node-locked" /> Locked
+        </span>
+        <span>
+          <i className="legend-dot legend-boss" /> Boss gate
+        </span>
+      </div>
 
-        {listView ? (
-          <div className="chapter-list">
-            {CHAPTERS.map((ch, i) => {
-              const node = nodes[i];
-              const locked = !node.unlocked;
-              return (
-                <button
-                  key={ch.id}
-                  type="button"
-                  className={`card card-interactive chapter-card${
-                    node.state === "completed"
-                      ? " is-complete"
-                      : node.state === "current"
-                        ? " is-current"
-                        : ""
-                  }${locked ? " card-locked" : ""}`}
-                  disabled={locked}
-                  onClick={() => navigate(`/chapter/${ch.id}`)}
-                >
-                  <span className="chapter-index">
-                    {node.state === "completed" ? (
-                      <Icon name="check" size={18} />
-                    ) : locked ? (
-                      <Icon name="lock" size={15} className="lock-icon" />
-                    ) : (
-                      ch.index + 1
-                    )}
-                  </span>
-                  <span className="chapter-body">
-                    <span className="chapter-title-row">
-                      <span className="chapter-title">{ch.title}</span>
-                      {ch.isBossCheckpoint && (
-                        <span className="tag tag-boss">Boss</span>
-                      )}
-                    </span>
-                    <span className="chapter-meta">
-                      {node.state === "completed"
-                        ? "Completed"
-                        : locked
-                          ? "Locked — finish the previous chapter"
-                          : "Open — tap to start"}
-                    </span>
-                  </span>
-                  <span className="chapter-side">
-                    <span className="xp-chip">+{ch.xpReward} XP</span>
-                  </span>
-                </button>
-              );
-            })}
-          </div>
-        ) : (
-          <section className="card">
-            <SkillTreeMap chapters={nodes} />
-            <div className="skill-state-legend">
-              <span>
-                <span className="skill-dot is-completed" />
-                Completed
-              </span>
-              <span>
-                <span className="skill-dot is-current" />
-                Open
-              </span>
-              <span>
-                <span className="skill-dot is-locked" />
-                Locked
-              </span>
-            </div>
-          </section>
-        )}
+      <SkillTreeMap />
+
+      <div className="skilltree-cta">
+        <Link to="/boss" className="inline-link">
+          Enter the Boss Arena <Icon name="arrowRight" size={15} />
+        </Link>
       </div>
     </div>
   );

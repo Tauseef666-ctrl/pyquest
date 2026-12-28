@@ -13,6 +13,7 @@ interface CodeEditorProps {
   readOnly?: boolean;
   minHeight?: string;
   ariaLabel?: string;
+  onRun?: () => void;
 }
 
 export default function CodeEditor({
@@ -21,9 +22,12 @@ export default function CodeEditor({
   readOnly = false,
   minHeight = "200px",
   ariaLabel = "Python code editor",
+  onRun,
 }: CodeEditorProps) {
   const containerRef = useRef<HTMLDivElement>(null);
   const viewRef = useRef<EditorView | null>(null);
+  const onRunRef = useRef(onRun);
+  onRunRef.current = onRun;
 
   useEffect(() => {
     if (!containerRef.current) return;
@@ -43,7 +47,17 @@ export default function CodeEditor({
         highlightSelectionMatches(),
         closeBrackets(),
         history(),
-        keymap.of([...defaultKeymap, ...historyKeymap]),
+        keymap.of([
+          {
+            key: "Mod-Enter",
+            run: () => {
+              onRunRef.current?.();
+              return true;
+            },
+          },
+          ...defaultKeymap,
+          ...historyKeymap,
+        ]),
         EditorView.editable.of(!readOnly),
         EditorState.readOnly.of(readOnly),
         EditorView.contentAttributes.of({

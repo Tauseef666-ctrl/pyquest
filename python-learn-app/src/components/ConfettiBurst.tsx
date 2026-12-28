@@ -4,8 +4,10 @@ import type { CSSProperties } from "react";
 const COLORS = [
   "var(--accent)",
   "var(--accent-2)",
-  "var(--gold)",
-  "var(--purple)",
+  "#4B8BBE",
+  "#FFE27A",
+  "#a78bfa",
+  "#34d399",
 ];
 
 interface ConfettiBurstProps {

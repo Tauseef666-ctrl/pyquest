@@ -9,6 +9,10 @@ desktop.ini
 # Dependencies
 node_modules/
 vendor/
+!python-learn-app/vendor/
+!python-learn-app/vendor/sqlite3-1.0.0.zip
+python-learn-app/public/pyodide/
+python-learn-app/src/assets/fonts/
 .venv/
 __pycache__/
 *.pyc
@@ -52,3 +56,7 @@ python-app-sounds.zip
 
 # TypeScript incremental build info
 *.tsbuildinfo
+
+# Playwright output
+test-results/
+playwright-report/

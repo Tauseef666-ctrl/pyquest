@@ -1,360 +1,436 @@
 import { useEffect, useMemo, useState } from "react";
-import PageHeader from "../components/PageHeader";
+import { AnimatePresence, motion } from "framer-motion";
+import { useAppStore } from "../store/appStore";
 import Icon from "../components/Icon";
-import CodeEditor from "../components/CodeEditor";
-import { runPythonCode } from "../utils/pyodide";
-import { vibrate } from "../utils/feedback";
+import { Button, Pill } from "../components/ui";
+import PythonRunner from "../components/Runner";
 
-interface Snippet {
-  id: string;
-  title: string;
+interface Template {
+  label: string;
+  description: string;
   code: string;
-  savedAt: number;
 }
 
-const DRAFT_KEY = "pyquest-my-python-draft";
-const SNIPPETS_KEY = "pyquest-my-python-snippets";
-const MAX_SNIPPETS = 20;
-
-const TEMPLATES = [
+const TEMPLATES: Template[] = [
   {
-    label: "Hello",
-    code: `# My first Python program
-name = "Android"
-print(f"Hello, {name}!")
-for i in range(1, 4):
-    print("Python is fun ×", i)
-`,
+    label: "Hello, Python",
+    description: "Print, variables and an f-string.",
+    code: `name = "Friend"\nfor i in range(3):\n    print(f"Hello, {name}! ({i + 1})")\n`,
   },
   {
-    label: "Fibonacci",
-    code: `# Fibonacci numbers
-a, b = 0, 1
-for _ in range(10):
-    print(a, end=" ")
-    a, b = b, a + b
-print()
-`,
+    label: "Input echo",
+    description: "Read from stdin with input().",
+    code: `name = input("Your name: ")\nage = int(input("Your age: "))\nprint(f"Hi {name}, next year you will be {age + 1}.")\n`,
   },
   {
-    label: "List comp",
-    code: `# Squares of even numbers
-numbers = range(1, 11)
-squares = [n * n for n in numbers if n % 2 == 0]
-print(squares)
-print("Sum:", sum(squares))
-`,
+    label: "Lists & functions",
+    description: "A small transform pipeline.",
+    code: `def squared_evens(numbers):\n    return [n * n for n in numbers if n % 2 == 0]\n\nprint(squared_evens([1, 2, 3, 4, 5, 6]))\n`,
   },
   {
-    label: "Class",
-    code: `# A small class example
-class Pet:
-    def __init__(self, name, sound):
-        self.name = name
-        self.sound = sound
-
-    def speak(self):
-        return f"{self.name} says {self.sound}!"
-
-cat = Pet("Mochi", "meow")
-print(cat.speak())
-`,
-  },
-  {
-    label: "FizzBuzz",
-    code: `# Classic FizzBuzz
-for n in range(1, 16):
-    if n % 15 == 0:
-        print("FizzBuzz")
-    elif n % 3 == 0:
-        print("Fizz")
-    elif n % 5 == 0:
-        print("Buzz")
-    else:
-        print(n)
-`,
+    label: "SQLite demo",
+    description: "Real sqlite3 bundled offline.",
+    code: `import sqlite3\n\nconn = sqlite3.connect(":memory:")\nconn.execute("CREATE TABLE scores (name TEXT, score INTEGER)")\nconn.executemany(\n    "INSERT INTO scores VALUES (?, ?)",\n    [("Ada", 95), ("Linus", 88), ("Grace", 99)],\n)\nfor row in conn.execute("SELECT name, score FROM scores ORDER BY score DESC"):\n    print(row)\nconn.close()\n`,
   },
 ];
 
-function readDraft(): string {
-  try {
-    return localStorage.getItem(DRAFT_KEY) ?? TEMPLATES[0].code;
-  } catch {
-    return TEMPLATES[0].code;
-  }
+function formatTime(ts: number): string {
+  const d = new Date(ts);
+  return d.toLocaleTimeString(undefined, {
+    hour: "2-digit",
+    minute: "2-digit",
+  });
 }
 
-function readSnippets(): Snippet[] {
-  try {
-    const raw = localStorage.getItem(SNIPPETS_KEY);
-    if (!raw) return [];
-    const parsed: unknown = JSON.parse(raw);
-    if (!Array.isArray(parsed)) return [];
-    return parsed.filter(
-      (s): s is Snippet =>
-        Boolean(s) &&
-        typeof s === "object" &&
-        typeof (s as Snippet).id === "string" &&
-        typeof (s as Snippet).title === "string" &&
-        typeof (s as Snippet).code === "string",
+export default function Playground() {
+  const snippets = useAppStore((s) => s.snippets);
+  const activeSnippetId = useAppStore((s) => s.activeSnippetId);
+  const history = useAppStore((s) => s.history);
+  const createSnippet = useAppStore((s) => s.createSnippet);
+  const updateSnippet = useAppStore((s) => s.updateSnippet);
+  const deleteSnippet = useAppStore((s) => s.deleteSnippet);
+  const setActiveSnippet = useAppStore((s) => s.setActiveSnippet);
+  const addHistory = useAppStore((s) => s.addHistory);
+
+  const [search, setSearch] = useState("");
+  const [copied, setCopied] = useState(false);
+  const [showTemplates, setShowTemplates] = useState(false);
+  const [historyOpen, setHistoryOpen] = useState(false);
+  const [confirmDelete, setConfirmDelete] = useState(false);
+
+  const active =
+    snippets.find((s) => s.id === activeSnippetId) ?? snippets[0] ?? null;
+
+  useEffect(() => {
+    if (!active && snippets.length === 0) {
+      createSnippet();
+    }
+  }, [active, snippets.length, createSnippet]);
+
+  const filtered = useMemo(() => {
+    const q = search.trim().toLowerCase();
+    if (!q) return snippets;
+    return snippets.filter(
+      (s) =>
+        s.title.toLowerCase().includes(q) || s.code.toLowerCase().includes(q),
     );
-  } catch {
-    return [];
-  }
-}
+  }, [snippets, search]);
 
-function titleFromCode(code: string): string {
-  const first = code
-    .split("\n")
-    .map((line) => line.trim())
-    .find((line) => line.length > 0);
-  if (!first) return "Untitled snippet";
-  return first.replace(/^#\s*/, "").slice(0, 40) || "Untitled snippet";
-}
-
-export function Playground() {
-  const [code, setCode] = useState(readDraft);
-  const [snippets, setSnippets] = useState<Snippet[]>(readSnippets);
-  const [output, setOutput] = useState<string | null>(null);
-  const [error, setError] = useState<string | null>(null);
-  const [running, setRunning] = useState(false);
-  const [elapsed, setElapsed] = useState<number | null>(null);
-  const [savedFlash, setSavedFlash] = useState(false);
-
-  useEffect(() => {
-    try {
-      localStorage.setItem(DRAFT_KEY, code);
-    } catch {
-      // Storage can be unavailable in private mode; the editor still works.
-    }
-  }, [code]);
-
-  useEffect(() => {
-    try {
-      localStorage.setItem(SNIPPETS_KEY, JSON.stringify(snippets));
-    } catch {
-      // Ignore storage failures; snippets remain in memory for this session.
-    }
-  }, [snippets]);
-
-  useEffect(() => {
-    if (!savedFlash) return;
-    const timer = setTimeout(() => setSavedFlash(false), 1600);
-    return () => clearTimeout(timer);
-  }, [savedFlash]);
-
-  const lineCount = useMemo(() => code.split("\n").length, [code]);
-
-  const handleRun = async () => {
-    if (running || !code.trim()) return;
-    setRunning(true);
-    setError(null);
-    setOutput(null);
-    setElapsed(null);
-    const start = performance.now();
-    const result = await runPythonCode(code);
-    setElapsed(Math.round(performance.now() - start));
-    setOutput(result.output);
-    setError(result.error);
-    if (!result.error) vibrate(10);
-    setRunning(false);
-  };
-
-  const handleSave = () => {
-    if (!code.trim()) return;
-    if (snippets.some((s) => s.code === code)) {
-      setSavedFlash(true);
-      return;
-    }
-    const snippet: Snippet = {
-      id: `${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 6)}`,
-      title: titleFromCode(code),
-      code,
-      savedAt: Date.now(),
-    };
-    setSnippets((prev) => [snippet, ...prev].slice(0, MAX_SNIPPETS));
-    setSavedFlash(true);
-  };
-
-  const handleDownload = () => {
-    const blob = new Blob([code], { type: "text/x-python" });
+  function exportPy() {
+    if (!active) return;
+    const blob = new Blob([active.code], { type: "text/x-python" });
     const url = URL.createObjectURL(blob);
     const link = document.createElement("a");
     link.href = url;
-    link.download = "my_python.py";
+    link.download = `${(active.title || "snippet").replace(/[^\w-]+/g, "_")}.py`;
+    document.body.appendChild(link);
     link.click();
+    link.remove();
     URL.revokeObjectURL(url);
-  };
+  }
+
+  async function copyCode() {
+    if (!active) return;
+    try {
+      await navigator.clipboard.writeText(active.code);
+      setCopied(true);
+      window.setTimeout(() => setCopied(false), 1600);
+    } catch {
+      // clipboard unavailable
+    }
+  }
+
+  function applyTemplate(t: Template) {
+    if (!active) {
+      createSnippet({ title: t.label, code: t.code });
+    } else {
+      updateSnippet(active.id, { title: t.label, code: t.code, stdin: "" });
+    }
+    setShowTemplates(false);
+  }
 
   return (
-    <div className="page">
-      <PageHeader
-        eyebrow="Your workspace"
-        title="My Python"
-        subtitle="Write, run and keep your own Python code on the phone. Your draft and snippets stay saved on this device."
-      />
-
-      <div className="panel-stack">
-        <section className="card">
-          <div className="section-head">
-            <h2 className="section-title">Start from an example</h2>
-            <span className="section-note">Tap to load</span>
-          </div>
-          <div className="template-row">
-            {TEMPLATES.map((t) => (
-              <button
-                key={t.label}
-                type="button"
-                className="btn btn-outline"
-                onClick={() => {
-                  setCode(t.code);
-                  setOutput(null);
-                  setError(null);
-                  setElapsed(null);
-                }}
-              >
-                {t.label}
-              </button>
-            ))}
-          </div>
-        </section>
-
-        <section className="card">
-          <div className="section-head">
-            <h2 className="section-title">Editor</h2>
-            <span className="section-note">
-              {lineCount} {lineCount === 1 ? "line" : "lines"} · {code.length}{" "}
-              chars
-            </span>
-          </div>
-          <CodeEditor
-            code={code}
-            onChange={setCode}
-            minHeight="260px"
-            ariaLabel="My Python code editor"
-          />
-          <div className="challenge-actions" style={{ marginTop: 12 }}>
-            <button
-              type="button"
-              className="btn btn-primary"
-              onClick={handleRun}
-              disabled={running || !code.trim()}
-            >
-              <Icon name={running ? "clock" : "play"} size={15} />
-              {running ? "Running…" : "Run code"}
-            </button>
-            <button
-              type="button"
-              className="btn btn-outline"
-              onClick={handleSave}
-              disabled={!code.trim()}
-            >
-              <Icon name={savedFlash ? "check" : "star"} size={15} />
-              {savedFlash ? "Saved" : "Save snippet"}
-            </button>
-            <button
-              type="button"
-              className="btn btn-secondary"
-              onClick={handleDownload}
-              disabled={!code.trim()}
-            >
-              <Icon name="download" size={15} />
-              .py
-            </button>
-            <button
-              type="button"
-              className="btn btn-ghost"
-              onClick={() => {
-                setCode("");
-                setOutput(null);
-                setError(null);
-                setElapsed(null);
-              }}
-            >
-              <Icon name="reset" size={15} />
-              Clear
-            </button>
-          </div>
-          <p className="setting-help" style={{ marginTop: 10 }}>
-            Python runs locally in your browser with Pyodide. The first run
-            downloads the runtime (about 10 MB), so it needs an internet
-            connection once.
+    <div className="playground-screen">
+      <header className="page-head">
+        <div>
+          <span className="eyebrow">Workspace</span>
+          <h1>My Python</h1>
+          <p className="muted">
+            Write, run and save real Python right in your pocket — no server
+            needed.
           </p>
-        </section>
+        </div>
+        <div className="page-head-stats">
+          <Pill tone="accent" icon="save">
+            {snippets.length} snippet{snippets.length === 1 ? "" : "s"}
+          </Pill>
+          <Pill tone="neutral" icon="cloudOff">
+            100% offline
+          </Pill>
+        </div>
+      </header>
 
-        <div aria-live="polite">
-          {error ? (
-            <div className="output-block is-error" role="alert">
-              <p className="output-label">
-                Error{elapsed !== null ? ` · ${elapsed} ms` : ""}
-              </p>
-              <pre>{error}</pre>
-            </div>
-          ) : output !== null ? (
-            <div className="output-block">
-              <p className="output-label">
-                Output{elapsed !== null ? ` · ${elapsed} ms` : ""}
-              </p>
-              <pre>{output || "(no output)"}</pre>
-            </div>
+      <div className="playground-layout">
+        <aside className="snippets-panel card" aria-label="Saved snippets">
+          <div className="snippets-head">
+            <h2>
+              <Icon name="folder" size={16} /> Snippets
+            </h2>
+            <Button
+              size="sm"
+              icon="plus"
+              onClick={() => createSnippet()}
+              aria-label="New snippet"
+            >
+              New
+            </Button>
+          </div>
+          <div className="search-box search-sm">
+            <Icon name="search" size={15} />
+            <input
+              type="search"
+              value={search}
+              onChange={(e) => setSearch(e.target.value)}
+              placeholder="Search snippets"
+              aria-label="Search snippets"
+            />
+          </div>
+
+          <div className="template-wrap">
+            <Button
+              variant="secondary"
+              size="sm"
+              icon="wand"
+              onClick={() => setShowTemplates((v) => !v)}
+              aria-expanded={showTemplates}
+            >
+              Starter templates
+            </Button>
+            <AnimatePresence>
+              {showTemplates && (
+                <motion.div
+                  className="template-menu"
+                  initial={{ opacity: 0, height: 0 }}
+                  animate={{ opacity: 1, height: "auto" }}
+                  exit={{ opacity: 0, height: 0 }}
+                >
+                  {TEMPLATES.map((t) => (
+                    <button
+                      key={t.label}
+                      type="button"
+                      className="template-item"
+                      onClick={() => applyTemplate(t)}
+                    >
+                      <strong>{t.label}</strong>
+                      <span>{t.description}</span>
+                    </button>
+                  ))}
+                </motion.div>
+              )}
+            </AnimatePresence>
+          </div>
+
+          <ul className="snippet-list">
+            {filtered.map((s) => (
+              <li key={s.id}>
+                <button
+                  type="button"
+                  className={`snippet-item ${s.id === active?.id ? "active" : ""}`}
+                  onClick={() => setActiveSnippet(s.id)}
+                >
+                  <Icon name="file" size={15} />
+                  <span className="snippet-item-text">
+                    <strong>{s.title || "Untitled snippet"}</strong>
+                    <small>
+                      {s.code.split("\n").length} lines ·{" "}
+                      {formatTime(s.updatedAt)}
+                    </small>
+                  </span>
+                </button>
+              </li>
+            ))}
+            {filtered.length === 0 && (
+              <li className="snippet-empty">
+                {search ? "No snippets match." : "No snippets yet."}
+              </li>
+            )}
+          </ul>
+        </aside>
+
+        <main className="editor-panel">
+          {active ? (
+            <>
+              <div className="editor-toolbar card">
+                <input
+                  className="snippet-title-input"
+                  value={active.title}
+                  onChange={(e) =>
+                    updateSnippet(active.id, { title: e.target.value })
+                  }
+                  placeholder="Snippet title"
+                  aria-label="Snippet title"
+                />
+                <div className="editor-toolbar-actions">
+                  <Button
+                    variant="ghost"
+                    size="sm"
+                    icon={copied ? "check" : "copy"}
+                    onClick={() => void copyCode()}
+                  >
+                    {copied ? "Copied" : "Copy"}
+                  </Button>
+                  <Button
+                    variant="ghost"
+                    size="sm"
+                    icon="download"
+                    onClick={exportPy}
+                  >
+                    Export .py
+                  </Button>
+                  <Button
+                    variant="ghost"
+                    size="sm"
+                    icon="trash"
+                    onClick={() => setConfirmDelete(true)}
+                    aria-label="Delete snippet"
+                  />
+                </div>
+              </div>
+
+              <div className="card editor-card">
+                <PythonRunner
+                  key={active.id}
+                  code={active.code}
+                  onChange={(code) => updateSnippet(active.id, { code })}
+                  stdin={active.stdin}
+                  onStdinChange={(stdin) => updateSnippet(active.id, { stdin })}
+                  minHeight="340px"
+                  runLabel="Run"
+                  ariaLabel="Python workspace editor"
+                  onResult={(res) => {
+                    addHistory({
+                      title: active.title || "Untitled snippet",
+                      code: active.code,
+                      stdin: active.stdin,
+                      output: res.output,
+                      error: res.error,
+                      durationMs: res.durationMs,
+                      at: Date.now(),
+                    });
+                  }}
+                />
+              </div>
+
+              <section className="history-panel card">
+                <button
+                  type="button"
+                  className="history-toggle"
+                  onClick={() => setHistoryOpen((v) => !v)}
+                  aria-expanded={historyOpen}
+                >
+                  <span>
+                    <Icon name="clock" size={16} /> Run history (
+                    {history.length})
+                  </span>
+                  <Icon
+                    name={historyOpen ? "chevronDown" : "chevronRight"}
+                    size={16}
+                  />
+                </button>
+                {historyOpen && (
+                  <div className="history-list">
+                    {history.length === 0 && (
+                      <p className="muted small">
+                        Runs you execute in this workspace appear here.
+                      </p>
+                    )}
+                    {history.map((h) => (
+                      <div key={h.id} className="history-item">
+                        <div className="history-item-head">
+                          <strong>{h.title}</strong>
+                          <span className="muted small">
+                            {formatTime(h.at)} · {h.durationMs} ms
+                          </span>
+                        </div>
+                        {h.output && (
+                          <pre className="history-output">{h.output}</pre>
+                        )}
+                        {h.error && (
+                          <pre className="history-output history-error">
+                            {h.error}
+                          </pre>
+                        )}
+                        <div className="history-item-actions">
+                          <Button
+                            size="sm"
+                            variant="secondary"
+                            icon="reset"
+                            onClick={() => {
+                              updateSnippet(active.id, {
+                                code: h.code,
+                                stdin: h.stdin,
+                              });
+                              setHistoryOpen(false);
+                            }}
+                          >
+                            Restore code
+                          </Button>
+                          <Button
+                            size="sm"
+                            variant="ghost"
+                            icon="copy"
+                            onClick={() => {
+                              const text = h.error
+                                ? `${h.output}\n${h.error}`.trim()
+                                : h.output;
+                              void navigator.clipboard?.writeText(text);
+                            }}
+                          >
+                            Copy output
+                          </Button>
+                        </div>
+                      </div>
+                    ))}
+                  </div>
+                )}
+              </section>
+            </>
           ) : (
-            <div className="output-block">
-              <p className="output-label">Output</p>
-              <pre>Run your code to see the output here.</pre>
+            <div className="card editor-card">
+              <div className="empty-state">
+                <div className="empty-icon">
+                  <Icon name="code" size={26} />
+                </div>
+                <h3>No snippet selected</h3>
+                <p>Create a new snippet to start coding.</p>
+                <Button icon="plus" onClick={() => createSnippet()}>
+                  New snippet
+                </Button>
+              </div>
             </div>
           )}
-        </div>
+        </main>
+      </div>
 
-        <section className="card">
-          <div className="section-head">
-            <h2 className="section-title">Saved snippets</h2>
-            <span className="section-note">
-              {snippets.length}/{MAX_SNIPPETS} saved on this device
-            </span>
-          </div>
-          {snippets.length === 0 ? (
-            <p className="chart-empty">
-              No snippets yet. Write some code and tap “Save snippet” to keep it
-              here.
-            </p>
-          ) : (
-            <div className="snippet-list">
-              {snippets.map((s) => (
-                <div key={s.id} className="snippet-row">
-                  <button
-                    type="button"
-                    className="snippet-open"
+      <AnimatePresence>
+        {confirmDelete && active && (
+          <motion.div
+            className="modal-backdrop"
+            initial={{ opacity: 0 }}
+            animate={{ opacity: 1 }}
+            exit={{ opacity: 0 }}
+            onClick={() => setConfirmDelete(false)}
+          >
+            <motion.div
+              className="modal-panel"
+              role="dialog"
+              aria-modal="true"
+              aria-label="Delete snippet"
+              style={{ maxWidth: 420 }}
+              initial={{ opacity: 0, y: 20, scale: 0.97 }}
+              animate={{ opacity: 1, y: 0, scale: 1 }}
+              exit={{ opacity: 0, y: 12 }}
+              onClick={(e) => e.stopPropagation()}
+            >
+              <div className="modal-head">
+                <h3>Delete snippet?</h3>
+                <button
+                  type="button"
+                  className="icon-btn"
+                  onClick={() => setConfirmDelete(false)}
+                  aria-label="Close"
+                >
+                  <Icon name="x" size={18} />
+                </button>
+              </div>
+              <div className="modal-body">
+                <p className="muted">
+                  “{active.title || "Untitled snippet"}” will be removed from
+                  this device. This cannot be undone.
+                </p>
+                <div className="modal-actions">
+                  <Button
+                    variant="secondary"
+                    onClick={() => setConfirmDelete(false)}
+                  >
+                    Cancel
+                  </Button>
+                  <Button
+                    variant="danger"
+                    icon="trash"
                     onClick={() => {
-                      setCode(s.code);
-                      setOutput(null);
-                      setError(null);
-                      setElapsed(null);
+                      deleteSnippet(active.id);
+                      setConfirmDelete(false);
                     }}
                   >
-                    <span className="snippet-title">{s.title}</span>
-                    <span className="snippet-meta">
-                      {s.code.split("\n").length} lines ·{" "}
-                      {new Date(s.savedAt).toLocaleDateString()}
-                    </span>
-                  </button>
-                  <button
-                    type="button"
-                    className="btn btn-ghost snippet-delete"
-                    aria-label={`Delete snippet ${s.title}`}
-                    onClick={() =>
-                      setSnippets((prev) =>
-                        prev.filter((item) => item.id !== s.id),
-                      )
-                    }
-                  >
-                    <Icon name="x" size={16} />
-                  </button>
+                    Delete
+                  </Button>
                 </div>
-              ))}
-            </div>
-          )}
-        </section>
-      </div>
+              </div>
+            </motion.div>
+          </motion.div>
+        )}
+      </AnimatePresence>
     </div>
   );
 }
